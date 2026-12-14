@@ -31,7 +31,11 @@ docs/superpowers/
 
 # Local agent and repository-analysis artifacts
 .mcp.json
-.opencode/
+.opencode/*
+!.opencode/commands/
+.opencode/commands/*
+!.opencode/commands/speckit.*.md
+!.opencode/commands/ralph.review.md
 .repowise/
 .serena/
 .slim/

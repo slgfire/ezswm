@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Hinzugefügt
+- Projektlokales GitHub Spec Kit v1.5.0 (OpenCode-Befehle, Constitution, Vorlagen) und manueller Befehl `/ralph.review`; Ablauf in `.ai/SPEC_KIT_WORKFLOW.md`. Nur Prozess, keine App-Änderung.
 - Neue `TODO.md` im Projektroot: kurze zentrale Checkliste der offenen Aufgaben (Port-Miniatur in der Switch-Übersicht; drei gemeldete iPhone-UI-Fehler, deren Reproduktion und Behebung ausstehen) mit Links zur langfristigen Strategie. Nur Dokumentation, keine App-Änderung.
 
 ### Geändert

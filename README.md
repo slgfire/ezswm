@@ -117,7 +117,7 @@ pnpm dev
 
 ## Contributing
 
-Contributions are welcome! Please open an issue first to discuss what you'd like to change.
+Contributions are welcome! Please open an issue first to discuss what you'd like to change. Spec-driven workflow: [.ai/SPEC_KIT_WORKFLOW.md](.ai/SPEC_KIT_WORKFLOW.md).
 
 ## License
 
