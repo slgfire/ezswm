@@ -11,6 +11,12 @@
 - Browsertests warten auf das geladene Seitenleistenlogo, die Rückmeldung des OIDC-Formulars und die gespeicherte Sprache. Testdaten werden nach dem Verlassen der Testseite entfernt.
 - MCP-Image-Publish-Workflow: Die GHCR-Tag-Prüfung erkennt jetzt die exakte Buildx-Meldung „`<Image>:<Version>`: not found“ (sowie die klassischen „manifest unknown“-Meldungen für genau dieses Image) als fehlenden Tag, sodass eine neue Version gepusht werden kann. Vorhandene Tags werden weiterhin übersprungen; Authentifizierungs-, Netzwerk- und alle anderen oder gemischten Fehler lassen den Lauf weiterhin fehlschlagen. Ein erfolgreicher Login beweist keine Schreibberechtigung für das Paket.
 
+## [0.48.2] — 2026-12-22
+
+### Geändert
+- Nuxt auf 4.7.1, Nuxt UI auf 4.13.2 und Nuxt i18n auf 10.8.0 aktualisiert. Damit sind auch sechs bekannte Schwachstellen in indirekten Abhängigkeiten behoben.
+- Testwerkzeug Vitest auf 5.1.2 und Mermaid in der Dokumentation auf 12.4.1 aktualisiert. Keine App-Änderung.
+
 ## [0.48.1] — 2026-12-22
 
 ### Sicherheit

@@ -80,8 +80,12 @@ export default defineNuxtConfig({
 
   typescript: {
     strict: true,
-    // Same v1 pin for the app/shared/node tsconfigs (see nitro.typescript below).
-    ...(nitroH3 ? { tsConfig: { compilerOptions: { paths: { h3: [dirname(dirname(nitroH3))] } } } } : {})
+    tsConfig: {
+      // The app typecheck reaches server code through the route types but excludes server/.
+      files: ['../server/types/better-sqlite3.d.ts'],
+      // Same v1 pin for the app/shared/node tsconfigs (see nitro.typescript below).
+      ...(nitroH3 ? { compilerOptions: { paths: { h3: [dirname(dirname(nitroH3))] } } } : {})
+    }
   },
 
   devtools: {

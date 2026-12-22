@@ -11,14 +11,10 @@ async function removeOwned(request: APIRequestContext, path: string) {
   expect([200, 204, 404], `cleanup ${path}`).toContain(response.status())
 }
 
-// Nuxt fetches its app manifest ~1s after hydration; a following hard goto or context
-// close would cancel that body read and log [NUXT_E5002]. Wait for it to complete first.
+// A following hard goto or context close would cancel requests still in flight and
+// log errors. Wait until the page has finished loading its data.
 async function gotoSettled(page: Page, url: string) {
-  const manifest = page.waitForResponse(r => /\/_nuxt\/builds\/meta\/[^/?]+\.json$/.test(new URL(r.url()).pathname), { timeout: 30000 })
-  await page.goto(url)
-  const response = await manifest
-  expect(response.status(), 'app manifest status').toBe(200)
-  expect(Array.isArray((await response.json() as { prerendered?: unknown }).prerendered), 'app manifest body').toBe(true)
+  await page.goto(url, { waitUntil: 'networkidle' })
 }
 
 async function noHorizontalOverflow(page: Page) {

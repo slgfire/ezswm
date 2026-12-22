@@ -11,6 +11,12 @@
 - Synchronize the browser tests with sidebar image loading, completed OIDC form saves, persisted language selection, and fixture cleanup.
 - MCP image publish workflow: the GHCR tag check now treats the exact Buildx "`<image>:<version>`: not found" error (and the classic manifest-unknown messages for that exact image) as a missing tag, so a new version can be pushed. Existing tags are still skipped; authentication, network and any other or mixed errors still fail the run. A successful login does not prove package write permission.
 
+## [0.48.2] — 2026-12-22
+
+### Changed
+- Updated Nuxt to 4.7.1, Nuxt UI to 4.13.2 and Nuxt i18n to 10.8.0. This also resolves six known vulnerabilities in indirect dependencies.
+- Updated the test tool Vitest to 5.1.2 and Mermaid in the documentation to 12.4.1. No app change.
+
 ## [0.48.1] — 2026-12-22
 
 ### Security
