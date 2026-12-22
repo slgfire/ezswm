@@ -11,6 +11,15 @@
 - Browsertests warten auf das geladene Seitenleistenlogo, die Rückmeldung des OIDC-Formulars und die gespeicherte Sprache. Testdaten werden nach dem Verlassen der Testseite entfernt.
 - MCP-Image-Publish-Workflow: Die GHCR-Tag-Prüfung erkennt jetzt die exakte Buildx-Meldung „`<Image>:<Version>`: not found“ (sowie die klassischen „manifest unknown“-Meldungen für genau dieses Image) als fehlenden Tag, sodass eine neue Version gepusht werden kann. Vorhandene Tags werden weiterhin übersprungen; Authentifizierungs-, Netzwerk- und alle anderen oder gemischten Fehler lassen den Lauf weiterhin fehlschlagen. Ein erfolgreicher Login beweist keine Schreibberechtigung für das Paket.
 
+## [0.47.6] — 2026-12-22
+
+### Geändert
+- Die Sieben-Tage-Regel für neue npm-Versionen greift wieder. pnpm 11 ignoriert sie in `.npmrc`, daher steht sie jetzt in `pnpm-workspace.yaml`; Dependabot wartet vor npm-Updates ebenfalls sieben Tage.
+
+### Behoben
+- Alle Icons sind jetzt in der App enthalten. Die meisten wurden zur Laufzeit von einem externen Icon-Dienst geladen und blieben ohne Internetzugang unsichtbar, auch auf reinen Icon-Schaltflächen.
+- Dashboard: Der Ring zum Port-Status zeigt keinen farbigen Punkt mehr für einen Status ohne Ports.
+
 ## [0.47.5] — 2026-12-22
 
 ### Geändert

@@ -228,7 +228,7 @@ docker compose -f compose.dev.yaml up
 
 Package manager: **pnpm** (workspace at root, `docs/` is a workspace
 member). Dependency installs use `pnpm install --frozen-lockfile`.
-`.npmrc` enforces `minimum-release-age=10080` (1 week) — new packages
+`pnpm-workspace.yaml` enforces `minimumReleaseAge: 10080` (1 week) — new packages
 younger than that won't resolve, this is intentional supply-chain
 protection.
 

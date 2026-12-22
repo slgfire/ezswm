@@ -1,6 +1,6 @@
 {
   "name": "ezswm",
-  "version": "0.47.5",
+  "version": "0.47.6",
   "type": "module",
   "private": true,
   "packageManager": "pnpm@11.28.10",
@@ -46,6 +46,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@iconify-json/heroicons": "1.2.3",
+    "@iconify-json/lucide": "1.2.166",
     "@iconify-json/tabler": "1.2.51",
     "@nuxt/eslint": "1.17.0",
     "@playwright/test": "1.66.0",

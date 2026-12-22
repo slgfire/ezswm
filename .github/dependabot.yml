@@ -6,6 +6,9 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 10
+    # Matches minimumReleaseAge in pnpm-workspace.yaml, so CI can install the PRs.
+    cooldown:
+      default-days: 7
     versioning-strategy: increase
     labels:
       - dependencies

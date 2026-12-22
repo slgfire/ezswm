@@ -2,6 +2,15 @@
 
 ## Latest Stage
 
+### Bundled icons, port ring and release-age rule (v0.47.6, 2026-12-22)
+
+The heroicons and lucide collections are installed and bundled like tabler, so
+the app no longer needs `api.iconify.design` at runtime; a unit test checks that
+every used icon exists locally. The dashboard port ring omits empty segments.
+`minimumReleaseAge` moved from `.npmrc` to `pnpm-workspace.yaml`, where pnpm 11
+reads it, and the expired Playwright 1.65.0 exception was removed. Dependabot
+npm updates use a matching seven-day cooldown. No API or database change.
+
 ### Dependency refresh (v0.47.5, 2026-12-22)
 
 Consolidates Dependabot PRs #344, #345, #353, #359, #364, #367, #373, #376 and

@@ -61,7 +61,7 @@
           />
         </button>
         <a href="https://github.com/slgfire/ezswm" target="_blank" rel="noopener" class="text-muted hover:text-primary-500 transition-colors">
-          <UIcon name="i-simple-icons-github" class="h-4.5 w-4.5" />
+          <UIcon name="i-tabler-brand-github" class="h-4.5 w-4.5" />
         </a>
       </div>
       <UDashboardSidebarCollapse class="ml-auto" />

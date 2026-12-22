@@ -11,6 +11,15 @@
 - Synchronize the browser tests with sidebar image loading, completed OIDC form saves, persisted language selection, and fixture cleanup.
 - MCP image publish workflow: the GHCR tag check now treats the exact Buildx "`<image>:<version>`: not found" error (and the classic manifest-unknown messages for that exact image) as a missing tag, so a new version can be pushed. Existing tags are still skipped; authentication, network and any other or mixed errors still fail the run. A successful login does not prove package write permission.
 
+## [0.47.6] — 2026-12-22
+
+### Changed
+- The seven-day npm release-age rule is enforced again. pnpm 11 ignores it in `.npmrc`, so it now lives in `pnpm-workspace.yaml`; Dependabot waits the same seven days before proposing npm updates.
+
+### Fixed
+- All icons are now bundled with the app. Most were loaded from an external icon service at runtime and stayed invisible without internet access, including icon-only buttons.
+- Dashboard: the port status ring no longer shows a coloured dot for a status without ports.
+
 ## [0.47.5] — 2026-12-22
 
 ### Changed
