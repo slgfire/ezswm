@@ -2,6 +2,14 @@
 
 ## Latest Stage
 
+### Node.js security update (v0.48.1, 2026-12-22)
+
+Node.js 26.13.0 -> 26.15.1 in both Dockerfiles (tag, digest and version check),
+all workflows, the docs and the infrastructure spec. Replaces Dependabot PR #375,
+which changed only the `FROM` lines of the app Dockerfile and so failed the
+version check. 26.15.0 is the security release. No dependency, API or database
+change.
+
 ### Dashboard redesign (v0.48.0, 2026-12-22)
 
 Order: shortcuts, warnings, KPI tiles, port usage per switch next to IP

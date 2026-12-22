@@ -2,12 +2,12 @@
 
 # Standalone ezSWM MCP image (Streamable HTTP). The app image stays separate;
 # only the mcp package and its production dependency closure are installed here.
-ARG NODE_IMAGE=node:26.13.0-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216
+ARG NODE_IMAGE=node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 
 # pnpm 11 validates all workspace importers even for a filtered install.
 # Install build dependencies without scripts, then deploy only the MCP closure.
 FROM ${NODE_IMAGE} AS builder
-RUN test "$(node --version)" = "v26.13.0"
+RUN test "$(node --version)" = "v26.15.1"
 WORKDIR /src
 ENV CI=true
 COPY pnpm-lock.yaml pnpm-workspace.yaml .npmrc package.json ./
@@ -21,7 +21,7 @@ RUN ./mcp/node_modules/.bin/tsc -p mcp/tsconfig.json \
  && pnpm --filter ezswm-mcp deploy --legacy --prod /out/mcp
 
 FROM ${NODE_IMAGE} AS runtime
-RUN test "$(node --version)" = "v26.13.0"
+RUN test "$(node --version)" = "v26.15.1"
 ARG VERSION=0.0.0
 WORKDIR /app/mcp
 

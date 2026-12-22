@@ -2,7 +2,7 @@
 title: Benutzerhandbuch
 ---
 
-Version 0.47.1 aktualisiert die Anwendungsabhängigkeiten. Builds aus dem Quellcode verwenden Node.js 26.13.0 und das festgelegte pnpm 11.28.10; Docker enthält die Laufzeitumgebung. Vorhandene SQLite-Daten und Benutzerabläufe bleiben kompatibel.
+Version 0.48.1 aktualisiert die Node.js-Laufzeit mit Sicherheitsfixes. Builds aus dem Quellcode verwenden Node.js 26.15.1 und das festgelegte pnpm 11.28.10; Docker enthält die Laufzeitumgebung. Vorhandene SQLite-Daten und Benutzerabläufe bleiben kompatibel.
 
 # Benutzerhandbuch
 
