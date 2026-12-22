@@ -11,6 +11,11 @@
 - Browsertests warten auf das geladene Seitenleistenlogo, die Rückmeldung des OIDC-Formulars und die gespeicherte Sprache. Testdaten werden nach dem Verlassen der Testseite entfernt.
 - MCP-Image-Publish-Workflow: Die GHCR-Tag-Prüfung erkennt jetzt die exakte Buildx-Meldung „`<Image>:<Version>`: not found“ (sowie die klassischen „manifest unknown“-Meldungen für genau dieses Image) als fehlenden Tag, sodass eine neue Version gepusht werden kann. Vorhandene Tags werden weiterhin übersprungen; Authentifizierungs-, Netzwerk- und alle anderen oder gemischten Fehler lassen den Lauf weiterhin fehlschlagen. Ein erfolgreicher Login beweist keine Schreibberechtigung für das Paket.
 
+## [0.47.5] — 2026-12-22
+
+### Geändert
+- App- und MCP-Abhängigkeiten aktualisiert: marked 18.4.1, openid-client 6.9.1, Tailwind CSS 4.3.5 und v-network-graph 0.10.5 sowie Entwicklungswerkzeuge (ESLint 10.17.0, Playwright 1.66.0, vue-tsc 3.4.1, tsx 4.23.16, Tabler-Icons 1.2.51, Node.js-Typen). Die GitHub Actions für pnpm, Node.js, Docker-Login und Pages-Artefakte wurden aktualisiert. Alle npm-Versionen sind mindestens sieben Tage alt. Keine Funktions-, API- oder Datenbankänderung.
+
 ## [0.47.4] — 2026-11-18
 
 ### Behoben

@@ -2,6 +2,21 @@
 
 ## Latest Stage
 
+### Dependency refresh (v0.47.5, 2026-12-22)
+
+Consolidates Dependabot PRs #344, #345, #353, #359, #364, #367, #373, #376 and
+#377. marked 18.4.1, Tabler icons 1.2.51, Playwright 1.66.0 and vue-tsc 3.4.1 are
+the newest versions meeting the seven-day release-age rule; the slightly newer
+versions proposed by Dependabot did not. MCP SDK 1.32.3 (#374) was left out for
+the same reason. pnpm 11.28.10 does not apply `minimum-release-age` from
+`.npmrc`, so the lockfile was resolved and verified with
+`--config.minimumReleaseAge=10080`. better-sqlite3 12, Vitest 4, Mermaid 11,
+Nuxt 4.6.4 and Node 26.13.0 are unchanged. No schema or application code change.
+
+Verified locally on Node 26.13.0: lint, typecheck, 1413 unit tests (1 skipped),
+MCP checks (55 tests, build, pack smoke), docs build, production build and a
+health check on a fresh database. E2E and Docker builds are left to PR CI.
+
 ### Bounded export snapshots and Compose digests (v0.47.4, 2026-11-18)
 
 Backup, inventory and entity export use private SQLite online snapshots,

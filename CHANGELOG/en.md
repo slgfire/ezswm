@@ -11,6 +11,11 @@
 - Synchronize the browser tests with sidebar image loading, completed OIDC form saves, persisted language selection, and fixture cleanup.
 - MCP image publish workflow: the GHCR tag check now treats the exact Buildx "`<image>:<version>`: not found" error (and the classic manifest-unknown messages for that exact image) as a missing tag, so a new version can be pushed. Existing tags are still skipped; authentication, network and any other or mixed errors still fail the run. A successful login does not prove package write permission.
 
+## [0.47.5] — 2026-12-22
+
+### Changed
+- Updated App and MCP dependencies: marked 18.4.1, openid-client 6.9.1, Tailwind CSS 4.3.5 and v-network-graph 0.10.5, plus development tools (ESLint 10.17.0, Playwright 1.66.0, vue-tsc 3.4.1, tsx 4.23.16, Tabler icons 1.2.51, Node.js types). GitHub Actions for pnpm, Node.js, Docker login and Pages artifacts were updated. All npm versions are at least seven days old. No feature, API or database change.
+
 ## [0.47.4] — 2026-11-18
 
 ### Fixed
