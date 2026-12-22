@@ -2,6 +2,16 @@
 
 ## Latest Stage
 
+### Nuxt 4.7, Vitest 5 and Mermaid 12 (v0.48.2, 2026-12-22)
+
+Replaces Dependabot PRs #365, #380 and #381. Nuxt 4.7 no longer fetches its app
+manifest shortly after hydration, so two e2e specs now wait for network idle.
+Nitro 2.14 no longer auto-imports `server/types/*.d.ts`, so `nuxt.config.ts`
+lists the better-sqlite3 declaration for the typecheck. The build now fails when web fonts cannot be downloaded.
+vitepress-plugin-mermaid still declares Mermaid 10/11 as its peer; the four
+diagrams were checked in a browser. better-sqlite3 stays on 12, as required by
+the Prisma adapter. No API or database change.
+
 ### Node.js security update (v0.48.1, 2026-12-22)
 
 Node.js 26.13.0 -> 26.15.1 in both Dockerfiles (tag, digest and version check),
