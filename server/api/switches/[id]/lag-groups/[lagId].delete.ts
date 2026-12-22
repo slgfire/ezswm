@@ -37,6 +37,7 @@ export default defineEventHandler(async (event) => {
 
   await logActivity(event, {
     action: 'delete',
+    site_id: sw.site_id,
     entity_type: 'lag_group',
     entity_id: group.id,
     entity_name: group.name,

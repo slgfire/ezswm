@@ -7,6 +7,7 @@ const MAX_ENTRIES = 1000
 interface ActivityRow {
   id: string
   user_id: string | null
+  site_id: string | null
   action: string
   entity_type: string
   entity_id: string
@@ -30,6 +31,7 @@ function rowToActivity(row: ActivityRow): ActivityEntry {
   return {
     id: row.id,
     user_id: row.user_id ?? '',
+    site_id: row.site_id,
     action: row.action as ActivityAction,
     entity_type: row.entity_type,
     entity_id: row.entity_id,
@@ -94,9 +96,31 @@ export const activityRepository = {
     }
   },
 
-  async list(limit?: number, offset?: number): Promise<{ entries: ActivityEntry[]; total: number }> {
-    const total = await prisma.activityEntry.count()
+  /** Site an existing object belongs to; null for global types and missing objects. */
+  async findSiteId(entityType: string, entityId: string): Promise<string | null> {
+    const where = { id: entityId }
+    const select = { site_id: true }
+    switch (entityType) {
+      case 'site': return (await prisma.site.findUnique({ where, select: { id: true } }))?.id ?? null
+      case 'switch': return (await prisma.switch.findUnique({ where, select }))?.site_id ?? null
+      case 'switch_group': return (await prisma.switchGroup.findUnique({ where, select }))?.site_id ?? null
+      case 'vlan': return (await prisma.vlan.findUnique({ where, select }))?.site_id ?? null
+      case 'network': return (await prisma.network.findUnique({ where, select }))?.site_id ?? null
+      case 'patch_panel': return (await prisma.patchPanel.findUnique({ where, select }))?.site_id ?? null
+      case 'lag_group': return (await prisma.lagGroup.findUnique({ where, select: { switch: { select } } }))?.switch.site_id ?? null
+      case 'ip_allocation': return (await prisma.ipAllocation.findUnique({ where, select: { network: { select } } }))?.network.site_id ?? null
+      case 'ip_range': return (await prisma.ipRange.findUnique({ where, select: { network: { select } } }))?.network.site_id ?? null
+      case 'patch_panel_socket': return (await prisma.patchPanelSocket.findUnique({ where, select: { patch_panel: { select } } }))?.patch_panel.site_id ?? null
+      default: return null
+    }
+  },
+
+  /** `siteId` limits the list to one site; undefined lists every entry. */
+  async list(limit?: number, offset?: number, siteId?: string): Promise<{ entries: ActivityEntry[]; total: number }> {
+    const where = siteId === undefined ? {} : { site_id: siteId }
+    const total = await prisma.activityEntry.count({ where })
     const rows = await prisma.activityEntry.findMany({
+      where,
       orderBy: { timestamp: 'desc' },
       skip: offset ?? 0,
       ...(limit !== undefined ? { take: limit } : {})
@@ -111,6 +135,8 @@ export const activityRepository = {
 
   async log(data: {
     user_id: string
+    /** Pass it when the object is already deleted; otherwise it is looked up. */
+    site_id?: string | null
     action: ActivityAction
     entity_type: string
     entity_id: string
@@ -119,10 +145,12 @@ export const activityRepository = {
     previous_state?: Record<string, unknown>
     metadata?: Record<string, unknown>
   }): Promise<ActivityEntry> {
+    const siteId = data.site_id !== undefined ? data.site_id : await this.findSiteId(data.entity_type, data.entity_id)
     const row = await prisma.activityEntry.create({
       data: {
         id: randomUUID(),
         user_id: data.user_id || null,
+        site_id: siteId,
         action: data.action,
         entity_type: data.entity_type,
         entity_id: data.entity_id,

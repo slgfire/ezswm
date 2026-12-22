@@ -322,6 +322,7 @@ model User {
 
   activities ActivityEntry[]
   api_tokens ApiToken[]
+  dismissed_warnings DismissedWarning[]
 
   @@unique([oidc_issuer, oidc_subject])
   @@index([start_site_id])
@@ -373,6 +374,7 @@ model OidcLoginTxn {
 model ActivityEntry {
   id             String  @id
   user_id        String?
+  site_id        String? // no FK: history may outlive the site; null = global or unknown
   action         String
   entity_type    String
   entity_id      String
@@ -387,6 +389,20 @@ model ActivityEntry {
   @@index([user_id])
   @@index([entity_type, entity_id])
   @@index([timestamp])
+  @@index([site_id, timestamp])
+}
+
+// Dashboard warnings hidden by a user; removed once the problem no longer exists.
+model DismissedWarning {
+  id         String @id
+  user_id    String
+  kind       String // 'high_usage' (network) | 'orphan_vlan' (VLAN)
+  entity_id  String // no FK: target table depends on kind
+  created_at String
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, kind, entity_id])
 }
 
 model TopologyLayout {

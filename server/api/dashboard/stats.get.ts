@@ -4,10 +4,19 @@ import { networkRepository } from '../../repositories/networkRepository'
 import { ipAllocationRepository } from '../../repositories/ipAllocationRepository'
 import { ipRangeRepository } from '../../repositories/ipRangeRepository'
 import { activityRepository } from '../../repositories/activityRepository'
+import { dismissedWarningRepository } from '../../repositories/dismissedWarningRepository'
+import { foldActivity } from '../../utils/foldActivity'
+import { requireJwtAuth } from '../../utils/requireAdmin'
 import { parseSubnet, ipToLong } from '../../utils/ipv4'
 import { resolveSiteIdQuery } from '../../utils/resolveSiteParam'
+import type { DashboardStats } from '../../../types/dashboard'
 
-export default defineEventHandler(async (event) => {
+const ACTIVITY_ROWS = 5
+// Entries read before folding; bounds how many repeated changes one row can stand for.
+const ACTIVITY_WINDOW = 100
+
+export default defineEventHandler(async (event): Promise<DashboardStats> => {
+  const { userId } = requireJwtAuth(event)
   const query = getQuery(event)
   const siteId = await resolveSiteIdQuery(query.site_id as string | undefined)
 
@@ -16,7 +25,9 @@ export default defineEventHandler(async (event) => {
   let networks = await networkRepository.list()
   const allocations = await ipAllocationRepository.list()
   const ranges = await ipRangeRepository.list()
-  const { entries: recentActivity } = await activityRepository.list(10)
+  const recentActivity = siteId === null
+    ? []
+    : foldActivity((await activityRepository.list(ACTIVITY_WINDOW, 0, siteId)).entries, ACTIVITY_ROWS)
 
   if (siteId === null) {
     switches = []; vlans = []; networks = []
@@ -27,14 +38,21 @@ export default defineEventHandler(async (event) => {
   }
 
   // Port status counts
-  let portsUp = 0, portsDown = 0, portsDisabled = 0
-  for (const sw of switches) {
-    for (const port of sw.ports) {
-      if (port.status === 'up') portsUp++
-      else if (port.status === 'down') portsDown++
-      else portsDisabled++
+  const switchPorts = switches.map((sw) => {
+    const up = sw.ports.filter(p => p.status === 'up').length
+    const down = sw.ports.filter(p => p.status === 'down').length
+    return {
+      id: sw.id,
+      name: sw.name,
+      role: sw.role ?? null,
+      is_favorite: sw.is_favorite,
+      up,
+      down,
+      disabled: sw.ports.length - up - down,
+      total: sw.ports.length
     }
-  }
+  })
+  const sumPorts = (key: 'up' | 'down' | 'disabled') => switchPorts.reduce((sum, sw) => sum + sw[key], 0)
 
   // Network utilization
   const vlanMap = new Map(vlans.map(v => [v.id, v]))
@@ -59,6 +77,8 @@ export default defineEventHandler(async (event) => {
 
     return {
       id: n.id,
+      slug: n.slug,
+      is_favorite: n.is_favorite,
       name: n.name,
       subnet: n.subnet,
       total_hosts: info.usable_hosts,
@@ -93,23 +113,28 @@ export default defineEventHandler(async (event) => {
   }
   const duplicateIps = [...new Set([...ipCounts.values()].filter(e => e.count > 1).map(e => e.ip))]
 
-  // Favorites
-  const favoriteSwitches = switches.filter(s => s.is_favorite).map(({ ports: _, ...s }) => s)
-  const favoriteNetworks = networks.filter(n => n.is_favorite)
+  await dismissedWarningRepository.pruneResolved({
+    high_usage: { active: new Set(highUsageNetworks.map(n => n.id)), evaluated: siteId === undefined ? undefined : selectedNetworkIds },
+    orphan_vlan: { active: new Set(orphanVlans.map(v => v.id)), evaluated: siteId === undefined ? undefined : new Set(vlans.map(v => v.id)) }
+  })
 
   return {
     counts: {
       switches: switches.length,
       vlans: vlans.length,
       networks: networks.length,
-      allocations: allocations.filter(a => selectedNetworkIds.has(a.network_id)).length
+      allocations: allocations.filter(a => selectedNetworkIds.has(a.network_id)).length,
+      addresses: networks.reduce((sum, n) => sum + parseSubnet(n.subnet).usable_hosts, 0)
     },
-    portStatus: { up: portsUp, down: portsDown, disabled: portsDisabled },
+    portStatus: { up: sumPorts('up'), down: sumPorts('down'), disabled: sumPorts('disabled') },
+    switchPorts,
     networkUtilization,
     orphanVlans: orphanVlans.map(v => ({ id: v.id, vlan_id: v.vlan_id, name: v.name })),
     highUsageNetworks,
     duplicateIps,
-    favorites: { switches: favoriteSwitches, networks: favoriteNetworks },
+    dismissedWarnings: await dismissedWarningRepository.listForUser(userId),
+    untrackedFavorites: networks.filter(n => n.is_favorite && n.exclude_from_utilization)
+      .map(n => ({ id: n.id, slug: n.slug, name: n.name, subnet: n.subnet })),
     recentActivity
   }
 })

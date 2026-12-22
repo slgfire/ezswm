@@ -457,7 +457,7 @@ describe('API tokens (real Prisma + real middleware)', () => {
       // checked-in list of exported tables: adding one forces a conscious decision
       const backup = await dispatch({ path: '/api/backup/export', ...jwtOf(admin) })
       expect(Object.keys((backup.body as { data: object }).data).sort()).toEqual([
-        'activity', 'customDeviceTypes', 'ipAllocations', 'ipRanges', 'lagGroups', 'layoutTemplates', 'networks', 'oidcConfig',
+        'activity', 'customDeviceTypes', 'dismissedWarnings', 'ipAllocations', 'ipRanges', 'lagGroups', 'layoutTemplates', 'networks', 'oidcConfig',
         'patchPanelSockets', 'patchPanelTokens', 'patchPanels', 'ports', 'publicTokens', 'settings', 'sites', 'switchGroups',
         'switches', 'topologyLayouts', 'users', 'vlans'
       ])

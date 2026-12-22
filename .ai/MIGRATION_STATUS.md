@@ -2,6 +2,18 @@
 
 ## Latest Stage
 
+### Dashboard redesign (v0.48.0, 2026-12-22)
+
+Order: shortcuts, warnings, KPI tiles, port usage per switch next to IP
+utilization, recent activity. `ActivityEntry.site_id` (nullable, no foreign key)
+is set by `activityRepository.log`; delete handlers pass it because the object is
+gone by then. The migration backfills existing objects, and restore runs the same
+statements for older backups. `DismissedWarning` stores hidden warnings per user;
+`GET /api/dashboard/stats` removes rows whose problem no longer exists, so a
+problem solved and recreated between two dashboard loads stays hidden. Viewers may
+PUT/DELETE their own dismissals; API tokens may not. `favorites` left the stats
+payload in favour of `is_favorite` on `switchPorts` and `networkUtilization`.
+
 ### Bundled icons, port ring and release-age rule (v0.47.6, 2026-12-22)
 
 The heroicons and lucide collections are installed and bundled like tabler, so

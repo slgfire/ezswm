@@ -65,6 +65,7 @@ export default defineEventHandler(async (event) => {
 
   await logActivity(event, {
     action: 'delete',
+    site_id: outcome.impact.network.site_id,
     entity_type: 'network',
     entity_id: outcome.impact.network.id,
     entity_name: outcome.impact.network.name,

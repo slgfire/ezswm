@@ -6,6 +6,7 @@ import { BUILTIN_DEVICE_TYPES } from '../../types/ipAllocation'
 import { DEFAULT_SETTINGS } from '../../types/settings'
 import { isSafeManagementUrl } from '../validators/switchSchemas'
 import { canonicalizeCIDR, isValidCIDR } from './ipv4'
+import { backfillActivitySites } from './activitySiteBackfill'
 import { findAllocationConflict, findNetworkConflict } from './networkConflicts'
 
 // Tables that hold a singleton row (AppSettings), or that are root parents in
@@ -26,6 +27,7 @@ const REVERSE_FK_DELETE_ORDER = [
   'appSettings',
   'oidcLoginTxn', // server-only; always purged, never restored
   'oidcConfig', // re-created explicitly (revision must stay monotonic)
+  'dismissedWarning',
   'apiToken', // always purged (even from old backups), never restored
   'user',
   'patchPanelToken',
@@ -41,6 +43,7 @@ const FK_INSERT_ORDER = [
   ['settings', 'appSettings'],
   ['sites', 'site'],
   ['users', 'user'],
+  ['dismissedWarnings', 'dismissedWarning'],
   ['patchPanels', 'patchPanel'],
   ['patchPanelSockets', 'patchPanelSocket'],
   ['patchPanelTokens', 'patchPanelToken'],
@@ -437,6 +440,8 @@ export async function restoreAll(prisma: PrismaClient, payload: unknown, options
       const result = await (tx as any)[table].createMany({ data: rows })
       inserted[key] = typeof result.count === 'number' ? result.count : rows.length
     }
+    // Backups from before 0.48.0 have no activity site.
+    await backfillActivitySites(tx)
   }, { timeout: 120_000, maxWait: 10_000 })
 
   return { inserted, oidcDisabledUndecryptable }

@@ -272,14 +272,14 @@ describe('scoped network uniqueness (repositories/API)', () => {
       const b = await mkNet(s1, '10.11.0.0/25', (await mkVlan(s1, 70)).id)
       await ipAllocationRepository.create(a.id, { ip_address: '10.11.0.9', status: 'active' })
       await ipAllocationRepository.create(b.id, { ip_address: '10.11.0.9', status: 'active' })
-      let stats = await dashboardStats({ query: { site_id: s1 } } as never) as { duplicateIps: string[] }
+      let stats = await dashboardStats({ query: { site_id: s1 }, context: { auth: { userId: 'test-user', role: 'admin', authType: 'jwt' } } } as never) as { duplicateIps: string[] }
       expect(stats.duplicateIps).toEqual([])
 
       const now = new Date().toISOString()
       await withoutTrigger('IpAllocation_unique_ip_insert', async () => {
         await prisma.ipAllocation.create({ data: { id: randomUUID(), network_id: a.id, ip_address: '10.11.0.9', status: 'active', created_at: now, updated_at: now } })
       })
-      stats = await dashboardStats({ query: { site_id: s1 } } as never) as { duplicateIps: string[] }
+      stats = await dashboardStats({ query: { site_id: s1 }, context: { auth: { userId: 'test-user', role: 'admin', authType: 'jwt' } } } as never) as { duplicateIps: string[] }
       expect(stats.duplicateIps).toEqual(['10.11.0.9'])
     })
   })

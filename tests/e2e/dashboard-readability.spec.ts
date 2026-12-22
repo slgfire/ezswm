@@ -53,16 +53,16 @@ async function switchLanguage(page: Page, lang: 'en' | 'de') {
 }
 
 async function checkFavoritesAndWarnings(page: Page, ids: { switchId: string, networkId: string, vlanId: string, suffix: string }) {
-  const favorites = page.getByTestId('dashboard-favorites')
-  const sw = favorites.locator(`a[href$="/switches/${ids.switchId}"]`)
-  await expect(sw).toContainText(`Dash core ${ids.suffix}`)
-  await expect(sw).toContainText(`Rack ${ids.suffix}`)
-  await expect(sw.locator('code')).toHaveCount(0) // no management IP set
-  const net = favorites.locator(`a[href*="/subnets/"]`)
-  await expect(net).toHaveCount(1)
-  await expect(net).toContainText(`Dash net ${ids.suffix}`)
-  await expect(net.locator('code')).toHaveText('203.0.113.0/29')
-  await expect(favorites).not.toContainText(/undefined|null/)
+  // Favorites lead the two lists and carry a labelled star.
+  const sw = page.getByTestId('dashboard-switch-ports').locator('li').filter({ hasText: `Dash core ${ids.suffix}` })
+  await expect(sw.locator(`a[href$="/switches/${ids.switchId}"]`)).toBeVisible()
+  await expect(sw.getByRole('img', { name: /^(Favorite|Favorit)$/ })).toBeVisible()
+  await expect(sw).toContainText('3/24')
+  const util = page.getByTestId('dashboard-ip-utilization')
+  await expect(util.getByRole('link', { name: `Dash net ${ids.suffix}` })).toBeVisible()
+  await expect(util.getByRole('img', { name: /^(Favorite|Favorit)$/ })).toHaveCount(1)
+  await expect(util.locator('code')).toHaveText('203.0.113.0/29')
+  await expect(sw).not.toContainText(/undefined|null/)
   // Links stay in the current site route (the app shows the site slug in the URL).
   const base = new URL(page.url()).pathname.replace(/\/$/, '')
   const warnings = page.getByTestId('dashboard-warnings')
@@ -133,8 +133,8 @@ test('site dashboard is translated and readable in the current theme', async ({ 
     const language = (await (await request.get('/api/auth/me')).json() as { language?: string }).language
     const de = language === 'de'
     const T = de
-      ? { ip: 'IP-Zuweisungen', up: 'Aktiv', down: 'Inaktiv', disabled: 'Deaktiviert', high: `Dash net ${suffix}: 100 % belegt`, dup: 'Doppelte IP: 192.0.2.99', orphan: `Verwaistes VLAN: Dash orphan ${suffix} (${vlanNumber})`, hint: 'Weitere Subnetze anlegen, um die Auslastung zu verfolgen' }
-      : { ip: 'IP Allocations', up: 'Up', down: 'Down', disabled: 'Disabled', high: `Dash net ${suffix}: 100% used`, dup: 'Duplicate IP: 192.0.2.99', orphan: `Orphan VLAN: Dash orphan ${suffix} (${vlanNumber})`, hint: 'Add more subnets to track utilization' }
+      ? { ip: 'IP-Zuweisungen', up: 'Aktiv', down: 'Inaktiv', disabled: 'Deaktiviert', high: `Dash net ${suffix}: 100 % belegt`, dup: 'Doppelte IP: 192.0.2.99', orphan: `VLAN ${vlanNumber} Dash orphan ${suffix} hat kein Subnetz`, hint: 'Weitere Subnetze anlegen, um die Auslastung zu verfolgen' }
+      : { ip: 'IP Allocations', up: 'Up', down: 'Down', disabled: 'Disabled', high: `Dash net ${suffix}: 100% used`, dup: 'Duplicate IP: 192.0.2.99', orphan: `VLAN ${vlanNumber} Dash orphan ${suffix} has no subnet`, hint: 'Add more subnets to track utilization' }
 
     // The API rejects duplicate IPs, so only this UI branch gets one injected value.
     await page.context().route('**/api/dashboard/stats**', async (route) => {
@@ -144,13 +144,18 @@ test('site dashboard is translated and readable in the current theme', async ({ 
     })
 
     await gotoSettled(page, `/sites/${siteId}`)
-    const total = page.getByTestId('dashboard-port-total')
-    await expect(total).toHaveText('24', { timeout: 30000 })
+    const switchRow = page.getByTestId('dashboard-switch-ports').locator('li')
+    await expect(switchRow).toContainText('3/24', { timeout: 30000 })
+    await expect(page.getByTestId('dashboard-kpi-switches')).toContainText(de ? '3 von 24 Ports aktiv' : '3 of 24 ports up')
+    await expect(page.getByTestId('dashboard-kpi-subnets')).toContainText(de ? '1 über 80 %' : '1 above 80%')
+    await expect(page.getByTestId('dashboard-kpi-vlans')).toContainText(de ? '1 ohne Subnetz' : '1 without subnet')
     const dark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
     test.info().annotations.push({ type: 'theme', description: dark ? 'dark' : 'light' }, { type: 'language', description: de ? 'de' : 'en' })
 
     const ipTile = page.getByTestId('dashboard-kpi-ip-allocations')
     await expect(ipTile).toContainText(T.ip)
+    await expect(ipTile).toContainText(de ? 'von 6 Adressen' : 'of 6 addresses')
+    await expect(page.getByTestId('dashboard-actions').locator('a')).toHaveCount(2)
     await expect(ipTile).toHaveAttribute('href', new RegExp(`/sites/[^/]+/ip-addresses$`))
     for (const text of [T.up, T.down, T.disabled, T.high, T.dup, T.orphan, T.hint]) await expect(page.getByText(text, { exact: true })).toBeVisible()
     await expect(page.getByText('Core', { exact: true })).toBeVisible()
@@ -159,11 +164,10 @@ test('site dashboard is translated and readable in the current theme', async ({ 
     await expect(page.locator('a', { hasText: '192.0.2.99' })).toHaveCount(0)
     if (de) for (const english of ['IP Allocations', 'utilization', 'Duplicate IP', 'Orphan VLAN']) await expect(page.getByText(english)).toHaveCount(0)
 
-    const legend = (label: string) => page.getByText(label, { exact: true }).locator('xpath=following-sibling::span[1]')
     const readable: Array<[string, Locator]> = [
-      ['port total', total],
+      ['port usage', switchRow.getByText(/3\/24/)],
+      ['tile detail', ipTile.getByTestId('dashboard-kpi-detail')],
       ['IP tile number', ipTile.getByTestId('dashboard-kpi-value')],
-      ['up count', legend(T.up)], ['down count', legend(T.down)], ['disabled count', legend(T.disabled)],
       ['up label', page.getByText(T.up, { exact: true })],
       ['high usage warning', page.getByText(T.high, { exact: true })],
       ['duplicate warning', page.getByText(T.dup, { exact: true })],
@@ -178,16 +182,17 @@ test('site dashboard is translated and readable in the current theme', async ({ 
     }
     console.log(`Dashboard contrast ${de ? 'de' : 'en'}/${dark ? 'dark' : 'light'}: ${JSON.stringify(ratios)}`)
 
-    // Desktop hierarchy: four KPI tiles in one row; port health beside the wider IP utilization.
+    // Desktop hierarchy: four KPI tiles in one row; the wider port usage beside IP utilization.
     const tiles = page.getByTestId('dashboard-kpis').locator('a')
     await expect(tiles).toHaveCount(4)
     const tileTops = await Promise.all((await tiles.all()).map(async tile => Math.round((await tile.boundingBox())!.y)))
     expect(new Set(tileTops).size, 'KPI tiles share one row').toBe(1)
-    const portCard = (await page.getByTestId('dashboard-port-status').boundingBox())!
+    const portCard = (await page.getByTestId('dashboard-switch-ports').boundingBox())!
     const utilCard = (await page.getByTestId('dashboard-ip-utilization').boundingBox())!
-    expect(Math.abs(portCard.y - utilCard.y), 'port status beside IP utilization').toBeLessThanOrEqual(1)
-    expect(utilCard.width).toBeGreaterThan(portCard.width)
-    await expect(page.getByTestId('dashboard-warnings')).toBeVisible()
+    expect(Math.abs(portCard.y - utilCard.y), 'port usage beside IP utilization').toBeLessThanOrEqual(1)
+    expect(portCard.width).toBeGreaterThan(utilCard.width)
+    const warningsBox = (await page.getByTestId('dashboard-warnings').boundingBox())!
+    expect(warningsBox.y, 'warnings above the KPI tiles').toBeLessThan(tileTops[0]!)
     await expect(page.getByTestId('dashboard-activity')).toBeVisible()
 
     // Keyboard focus on a KPI tile draws a visible outline (>= 3:1 against the page).
@@ -212,7 +217,7 @@ test('site dashboard is translated and readable in the current theme', async ({ 
       for (const width of [390, 320]) {
         await touchPage.setViewportSize({ width, height: 844 })
         await gotoSettled(touchPage, `/sites/${siteId}`)
-        await expect(touchPage.getByTestId('dashboard-port-total')).toHaveText('24', { timeout: 30000 })
+        await expect(touchPage.getByTestId('dashboard-switch-ports')).toContainText('3/24', { timeout: 30000 })
         expect(await touchPage.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(dark)
         await expect(touchPage.getByText(T.high, { exact: true })).toBeVisible()
         // Phones: KPI tiles form a 2-column grid inside the viewport.
@@ -243,7 +248,7 @@ test('site dashboard is translated and readable in the current theme', async ({ 
       await touch.close()
     }
 
-    // Second favorite with every optional field and long text, to check chip wrapping on phones.
+    // Second favorite with a long name and no ports, to check wrapping on phones.
     const longName = `Dash distribution aggregation ${suffix}`
     const longLocation = `Building North, Floor 3, Server Room B, Rack 14 ${suffix}`
     const ipSw = await request.post('/api/switches', { data: { site_id: siteId, name: longName, role: 'access', location: longLocation, management_ip: '198.51.100.10' } })
@@ -266,37 +271,33 @@ test('site dashboard is translated and readable in the current theme', async ({ 
         tab.on('pageerror', e => errors.push(e.message))
         tab.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
         await gotoSettled(tab, `/sites/${siteId}`)
-        await expect(tab.getByTestId('dashboard-port-total')).toHaveText('24', { timeout: 30000 })
+        await expect(tab.getByTestId('dashboard-switch-ports')).toContainText('3/24', { timeout: 30000 })
         expect(await tab.evaluate(() => document.documentElement.classList.contains('dark')), 'theme').toBe(theme === 'dark')
         if (lang !== (de ? 'de' : 'en')) await switchLanguage(tab, lang)
         const W = lang === 'de'
-          ? { high: `Dash net ${suffix}: 100 % belegt`, orphan: `Verwaistes VLAN: Dash orphan ${suffix} (${vlanNumber})` }
-          : { high: `Dash net ${suffix}: 100% used`, orphan: `Orphan VLAN: Dash orphan ${suffix} (${vlanNumber})` }
+          ? { high: `Dash net ${suffix}: 100 % belegt`, orphan: `VLAN ${vlanNumber} Dash orphan ${suffix} hat kein Subnetz` }
+          : { high: `Dash net ${suffix}: 100% used`, orphan: `VLAN ${vlanNumber} Dash orphan ${suffix} has no subnet` }
         const high = tab.getByRole('link', { name: W.high })
         const orphan = tab.getByRole('link', { name: W.orphan })
         await expect(high).toBeVisible()
         await expect(orphan).toBeVisible()
         await checkFavoritesAndWarnings(tab, { switchId, networkId, vlanId, suffix })
 
-        const ipChip = tab.getByTestId('dashboard-favorites').locator(`a[href$="/switches/${ipSwitchId}"]`)
-        await expect(ipChip.locator('code')).toHaveText('198.51.100.10')
-        const chipParts = [ipChip.getByText(longName, { exact: true }), ipChip.getByText(longLocation, { exact: true }), ipChip.locator('code')]
-        const chip = (await ipChip.boundingBox())!
-        expect(chip.x + chip.width, `IP favorite inside ${width}px`).toBeLessThanOrEqual(width)
-        for (const part of chipParts) {
-          // Whole text shown (wrapped, not cut off) and inside the chip.
-          const fit = await part.evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }))
-          expect(fit.scroll, `favorite text fits at ${width}px`).toBeLessThanOrEqual(fit.client + 1)
-          const b = (await part.boundingBox())!
-          expect(b.x + b.width, 'favorite text inside chip').toBeLessThanOrEqual(chip.x + chip.width + 1)
-        }
-        for (const [name, el] of [['favorite name', chipParts[0]], ['favorite location', chipParts[1]], ['favorite IP', chipParts[2]], ['high usage link', high], ['orphan link', orphan]] as const) {
+        const longRow = tab.getByTestId('dashboard-switch-ports').locator('li').filter({ hasText: longName })
+        const longLabel = longRow.getByText(longName, { exact: true })
+        // Whole name shown (wrapped, not cut off) and inside the row; this switch has no ports.
+        const fit = await longLabel.evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }))
+        expect(fit.scroll, `switch name fits at ${width}px`).toBeLessThanOrEqual(fit.client + 1)
+        const rowBox = (await longRow.boundingBox())!
+        expect(rowBox.x + rowBox.width, `switch row inside ${width}px`).toBeLessThanOrEqual(width)
+        await expect(longRow.getByText(lang === 'de' ? 'Keine Ports' : 'No ports')).toBeVisible()
+        for (const [name, el] of [['switch name', longLabel], ['high usage link', high], ['orphan link', orphan]] as const) {
           expect(await contrast(el), `${name} contrast (${theme})`).toBeGreaterThanOrEqual(4.5)
         }
         await noHorizontalOverflow(tab)
         const shot = `${test.info().outputDir}/dashboard-links-${lang}-${theme}-${width}`
-        await tab.getByTestId('dashboard-favorites').scrollIntoViewIfNeeded()
-        await tab.screenshot({ path: `${shot}-favorites.png` })
+        await tab.getByTestId('dashboard-switch-ports').scrollIntoViewIfNeeded()
+        await tab.screenshot({ path: `${shot}-switches.png` })
         // The dashboard scrolls inside #main-content, so bring the warnings card into the viewport first.
         await tab.getByTestId('dashboard-warnings').scrollIntoViewIfNeeded()
         await tab.screenshot({ path: `${shot}-warnings.png` })
@@ -310,8 +311,8 @@ test('site dashboard is translated and readable in the current theme', async ({ 
       const targets = [
         { link: () => page.getByTestId('dashboard-warnings').locator(`a[href$="/subnets/${networkId}"]`), url: /\/subnets\/[^/]+$/, heading: `Dash net ${suffix}` },
         { link: () => page.getByTestId('dashboard-warnings').locator(`a[href$="/vlans/${vlanId}"]`), url: /\/vlans\/[^/]+$/, heading: `Dash orphan ${suffix}` },
-        { link: () => page.getByTestId('dashboard-favorites').getByRole('link', { name: new RegExp(`Dash net ${suffix}`) }), url: /\/subnets\/[^/]+$/, heading: `Dash net ${suffix}` },
-        { link: () => page.getByTestId('dashboard-favorites').locator(`a[href$="/switches/${ipSwitchId}"]`), url: /\/switches\/[^/]+$/, heading: longName }
+        { link: () => page.getByTestId('dashboard-ip-utilization').getByRole('link', { name: `Dash net ${suffix}` }), url: /\/subnets\/[^/]+$/, heading: `Dash net ${suffix}` },
+        { link: () => page.getByTestId('dashboard-switch-ports').locator(`a[href$="/switches/${ipSwitchId}"]`), url: /\/switches\/[^/]+$/, heading: longName }
       ]
       for (const target of targets) {
         await gotoSettled(page, dashboard)
@@ -412,22 +413,68 @@ test('site dashboard shows a retryable error when stats fail to load', async ({ 
   }
 })
 
-test('port status ring draws a segment only for statuses with ports', async ({ page }) => {
+test('port usage bar draws a segment only for statuses with ports', async ({ page }) => {
   const sites = await (await page.request.get('/api/sites')).json() as { id: string }[] | { data: { id: string }[] }
   const siteId = (Array.isArray(sites) ? sites : sites.data)[0]!.id
-  let portStatus = { up: 0, down: 24, disabled: 0 }
+  const row = (name: string, up: number, down: number, disabled: number) =>
+    ({ id: randomUUID(), name, role: 'access', is_favorite: false, up, down, disabled, total: up + down + disabled })
   await page.route('**/api/dashboard/stats**', async (route) => {
     const response = await route.fetch()
-    await route.fulfill({ response, json: { ...await response.json() as object, portStatus } })
+    const json = await response.json() as { counts: object }
+    await route.fulfill({ response, json: { ...json, counts: { ...json.counts, switches: 9 }, switchPorts: [
+      row('idle', 0, 24, 0), row('mixed', 3, 19, 2), ...Array.from({ length: 7 }, (_, i) => row(`full-${i}`, 24, 0, 0))
+    ] } })
   })
-  const segments = page.getByTestId('dashboard-port-status').locator('circle')
-
-  // Round line caps would otherwise paint a dot for an empty segment.
   await gotoSettled(page, `/sites/${siteId}`)
-  await expect(page.getByTestId('dashboard-port-total')).toHaveText('24')
-  await expect(segments).toHaveCount(1)
+  const card = page.getByTestId('dashboard-switch-ports')
+  // Eight rows, fullest first; the idle switch appears after "Show all".
+  await expect(card.locator('li')).toHaveCount(8)
+  await expect(card.locator('li').last().locator('[data-segment]')).toHaveCount(2)
+  await expect(card.locator('li').filter({ hasText: 'idle' })).toHaveCount(0)
+  await card.getByRole('button').click()
+  await expect(card.locator('li')).toHaveCount(9)
+  await expect(card.locator('li').last().locator('[data-segment]')).toHaveCount(0)
+})
 
-  portStatus = { up: 3, down: 19, disabled: 2 }
-  await gotoSettled(page, `/sites/${siteId}`)
-  await expect(segments).toHaveCount(3)
+test('a warning can be hidden, stays hidden after a reload and can be shown again', async ({ page, request }) => {
+  const suffix = randomUUID().slice(0, 8)
+  const site = await request.post('/api/sites', { data: { name: `Dash hide ${suffix}` } })
+  expect(site.status()).toBe(201)
+  const siteId = (await site.json() as Created).id
+  const vlanIds: string[] = []
+  try {
+    for (const tag of [101, 102]) {
+      const vlan = await request.post('/api/vlans', { data: { site_id: siteId, vlan_id: tag, name: `Spare ${suffix}` } })
+      expect(vlan.status()).toBe(201)
+      vlanIds.push((await vlan.json() as Created).id)
+    }
+    await gotoSettled(page, `/sites/${siteId}`)
+    const warnings = page.getByTestId('dashboard-warnings')
+    const links = warnings.getByRole('link')
+    const hiddenToggle = page.getByTestId('dashboard-hidden-warnings')
+    await expect(links).toHaveCount(2, { timeout: 30000 })
+
+    await warnings.getByRole('button', { name: /VLAN 101/ }).click()
+    await expect(links).toHaveCount(1)
+    await expect(hiddenToggle).toContainText('1')
+    await warnings.getByRole('button', { name: /VLAN 102/ }).click()
+    await expect(warnings.locator('section')).toHaveCount(0)
+
+    await gotoSettled(page, `/sites/${siteId}`)
+    await expect(hiddenToggle).toContainText('2', { timeout: 30000 })
+    await expect(links).toHaveCount(0)
+    // "All sites" shares the same choice.
+    await gotoSettled(page, '/sites/all')
+    await expect(hiddenToggle).toBeVisible({ timeout: 30000 })
+    await expect(page.getByTestId('dashboard-actions')).toHaveCount(0)
+
+    await gotoSettled(page, `/sites/${siteId}`)
+    await hiddenToggle.click()
+    await warnings.getByRole('button', { name: /VLAN 101/ }).click()
+    await expect(warnings.locator('section').getByRole('link')).toHaveCount(1)
+    await expect(hiddenToggle).toContainText('1')
+  } finally {
+    for (const id of vlanIds) await removeOwned(request, `/api/vlans/${id}`)
+    await removeOwned(request, `/api/sites/${siteId}`)
+  }
 })

@@ -73,6 +73,8 @@ export default defineEventHandler(async (event) => {
 
   await logActivity(event, {
     action: 'update',
+    // The undone object may be gone; keep its recorded site.
+    ...(outcome.entry.site_id ? { site_id: outcome.entry.site_id } : {}),
     entity_type: outcome.entry.entity_type,
     entity_id: outcome.entry.entity_id,
     entity_name: outcome.entry.entity_name,

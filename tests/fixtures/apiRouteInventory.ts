@@ -11,6 +11,7 @@ export type RouteAccess = 'allow' | 'deny' | 'mixed' | 'public'
 export const API_ROUTE_INVENTORY: Record<string, RouteAccess> = {
   'DELETE /api/auth/tokens': 'deny',
   'DELETE /api/auth/tokens/:id': 'deny',
+  'DELETE /api/dashboard/dismissed-warnings/:kind/:entityId': 'deny',
   'DELETE /api/device-types/:id': 'deny',
   'DELETE /api/layout-templates/:id': 'allow',
   'DELETE /api/networks/:id': 'allow',
@@ -119,6 +120,7 @@ export const API_ROUTE_INVENTORY: Record<string, RouteAccess> = {
   'POST /api/users': 'deny',
   'POST /api/vlans': 'allow',
   'PUT /api/auth/oidc/config': 'deny',
+  'PUT /api/dashboard/dismissed-warnings/:kind/:entityId': 'deny',
   'PUT /api/device-types/:id': 'allow',
   'PUT /api/layout-templates/:id': 'allow',
   'PUT /api/networks/:id': 'allow',

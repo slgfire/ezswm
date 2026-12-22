@@ -83,7 +83,7 @@ describe('dashboard utilization exclusions', () => {
   })
 
   it('filters excluded networks from dashboard utilization and high-usage warnings only', async () => {
-    const stats = await dashboardStats({ query: { site_id: siteId } } as never) as {
+    const stats = await dashboardStats({ query: { site_id: siteId }, context: { auth: { userId: 'test-user', role: 'admin', authType: 'jwt' } } } as never) as {
       counts: { networks: number }
       networkUtilization: Array<{ id: string }>
       highUsageNetworks: Array<{ id: string }>
@@ -107,7 +107,7 @@ describe('dashboard utilization exclusions', () => {
       data: ['10.9.0.2', '10.9.0.3'].map(ip => ({ id: randomUUID(), network_id: otherNetworkId, ip_address: ip, hostname: null, mac_address: null, device_type: null, description: null, status: 'active', created_at: now, updated_at: now }))
     })
     const count = async (query: Record<string, string>) =>
-      (await dashboardStats({ query } as never) as { counts: { allocations: number } }).counts.allocations
+      (await dashboardStats({ query, context: { auth: { userId: 'test-user', role: 'admin', authType: 'jwt' } } } as never) as { counts: { allocations: number } }).counts.allocations
 
     expect(await count({ site_id: siteId })).toBe(6)
     expect(await count({ site_id: otherSiteId })).toBe(2)

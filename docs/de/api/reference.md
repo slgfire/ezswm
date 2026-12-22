@@ -269,6 +269,8 @@ In der UI heißt diese Entität **Subnetze**. Aus Kompatibilitätsgründen bleib
 |---------|----------|--------------|
 | GET | `/api/search` | Globale Suche (Switches/VLANs/Subnetze/Zuweisungen/Bereiche/Templates/LAGs/Patch Panels) |
 | GET | `/api/dashboard/stats` | Dashboard-Zähler/Auslastung |
+| PUT | `/api/dashboard/dismissed-warnings/:kind/:entityId` | Warnung (`high_usage` oder `orphan_vlan`) für den angemeldeten Benutzer ausblenden; nur mit Sitzung |
+| DELETE | `/api/dashboard/dismissed-warnings/:kind/:entityId` | Ausgeblendete Warnung wieder anzeigen; nur mit Sitzung |
 | GET | `/api/subnet-calculator` | CIDR-Rechner |
 | GET | `/api/sites/:siteId/topology` | Topologie-Graph-Payload |
 | GET | `/api/sites/:siteId/topology-layout` | Gespeicherte Topologie-Positionen abrufen |
