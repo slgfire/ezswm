@@ -87,6 +87,7 @@
               <svg viewBox="0 0 36 36" class="h-24 w-24 -rotate-90" aria-hidden="true">
                 <circle cx="18" cy="18" r="15.915" fill="none" stroke-width="3" class="stroke-gray-200 dark:stroke-gray-700" />
                 <circle
+                  v-if="portUpPercent > 0"
                   cx="18" cy="18" r="15.915" fill="none" stroke-width="3"
                   stroke-linecap="round"
                   class="stroke-green-500"
@@ -94,6 +95,7 @@
                   stroke-dashoffset="0"
                 />
                 <circle
+                  v-if="portDisabledPercent > 0"
                   cx="18" cy="18" r="15.915" fill="none" stroke-width="3"
                   stroke-linecap="round"
                   class="stroke-red-500"

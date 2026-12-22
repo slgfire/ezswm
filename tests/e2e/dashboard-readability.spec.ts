@@ -411,3 +411,23 @@ test('site dashboard shows a retryable error when stats fail to load', async ({ 
     await removeOwned(request, `/api/sites/${siteId}`)
   }
 })
+
+test('port status ring draws a segment only for statuses with ports', async ({ page }) => {
+  const sites = await (await page.request.get('/api/sites')).json() as { id: string }[] | { data: { id: string }[] }
+  const siteId = (Array.isArray(sites) ? sites : sites.data)[0]!.id
+  let portStatus = { up: 0, down: 24, disabled: 0 }
+  await page.route('**/api/dashboard/stats**', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...await response.json() as object, portStatus } })
+  })
+  const segments = page.getByTestId('dashboard-port-status').locator('circle')
+
+  // Round line caps would otherwise paint a dot for an empty segment.
+  await gotoSettled(page, `/sites/${siteId}`)
+  await expect(page.getByTestId('dashboard-port-total')).toHaveText('24')
+  await expect(segments).toHaveCount(1)
+
+  portStatus = { up: 3, down: 19, disabled: 2 }
+  await gotoSettled(page, `/sites/${siteId}`)
+  await expect(segments).toHaveCount(3)
+})
