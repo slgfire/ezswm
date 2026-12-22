@@ -2,7 +2,7 @@
 title: User Guide
 ---
 
-Version 0.47.1 refreshes the application dependencies. Source builds use Node.js 26.13.0 and the pinned pnpm 11.28.10; Docker includes the runtime. Existing SQLite data and user workflows remain compatible.
+Version 0.48.1 updates the Node.js runtime with security fixes. Source builds use Node.js 26.15.1 and the pinned pnpm 11.28.10; Docker includes the runtime. Existing SQLite data and user workflows remain compatible.
 
 # User Guide
 

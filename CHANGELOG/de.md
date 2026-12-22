@@ -11,6 +11,11 @@
 - Browsertests warten auf das geladene Seitenleistenlogo, die Rückmeldung des OIDC-Formulars und die gespeicherte Sprache. Testdaten werden nach dem Verlassen der Testseite entfernt.
 - MCP-Image-Publish-Workflow: Die GHCR-Tag-Prüfung erkennt jetzt die exakte Buildx-Meldung „`<Image>:<Version>`: not found“ (sowie die klassischen „manifest unknown“-Meldungen für genau dieses Image) als fehlenden Tag, sodass eine neue Version gepusht werden kann. Vorhandene Tags werden weiterhin übersprungen; Authentifizierungs-, Netzwerk- und alle anderen oder gemischten Fehler lassen den Lauf weiterhin fehlschlagen. Ein erfolgreicher Login beweist keine Schreibberechtigung für das Paket.
 
+## [0.48.1] — 2026-12-22
+
+### Sicherheit
+- Node.js-Laufzeit in den App- und MCP-Images von 26.13.0 auf 26.15.1 aktualisiert. Enthalten sind die Sicherheitsfixes aus Node.js 26.15.0.
+
 ## [0.48.0] — 2026-12-22
 
 ### Hinzugefügt

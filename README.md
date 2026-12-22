@@ -96,7 +96,7 @@ pnpm dev
 | Validation | Zod (server) + UForm (client) |
 | Auth | JWT + bcrypt |
 | Storage | SQLite via Prisma (`<DATA_DIR>/db.sqlite`) |
-| Container | Docker multi-stage (node:26.13.0-alpine) |
+| Container | Docker multi-stage (node:26.15.1-alpine) |
 | CI | GitHub Actions (auto Docker image build) |
 | i18n | Nuxt i18n (EN/DE) |
 

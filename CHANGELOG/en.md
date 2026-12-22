@@ -11,6 +11,11 @@
 - Synchronize the browser tests with sidebar image loading, completed OIDC form saves, persisted language selection, and fixture cleanup.
 - MCP image publish workflow: the GHCR tag check now treats the exact Buildx "`<image>:<version>`: not found" error (and the classic manifest-unknown messages for that exact image) as a missing tag, so a new version can be pushed. Existing tags are still skipped; authentication, network and any other or mixed errors still fail the run. A successful login does not prove package write permission.
 
+## [0.48.1] — 2026-12-22
+
+### Security
+- Updated the Node.js runtime from 26.13.0 to 26.15.1 in the App and MCP images. This includes the security fixes of Node.js 26.15.0.
+
 ## [0.48.0] — 2026-12-22
 
 ### Added

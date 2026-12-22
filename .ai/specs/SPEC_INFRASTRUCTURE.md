@@ -13,7 +13,7 @@ Related documents:
 
 | Technology | Version | Notes |
 |------------|---------|-------|
-| Node.js | 26.13.0 | Docker base image pinned by tag and digest |
+| Node.js | 26.15.1 | Docker base image pinned by tag and digest |
 | Nuxt | 4.x (see `package.json`) | Originally specified as 3.x with `compatibilityVersion: 4` (historical) |
 | Nuxt UI | 4.x (see `package.json`) | Originally specified as 2.x (historical) |
 | TypeScript | see `package.json` | Strict mode |
@@ -310,7 +310,7 @@ ezswm/
 
 ### Prerequisites
 
-- Node.js 26.13.0
+- Node.js 26.15.1
 - pnpm 11.28.10 (`npm install --global pnpm@11.28.10`; version pinned in `packageManager`)
 - Docker + docker-compose (for container testing)
 
@@ -395,7 +395,7 @@ On application start:
 
 ```dockerfile
 # Stage 1: Build
-FROM node:26.13.0-alpine AS builder
+FROM node:26.15.1-alpine AS builder
 
 WORKDIR /app
 
@@ -411,11 +411,11 @@ COPY . .
 RUN pnpm build
 
 # Stage 2: Runtime
-FROM node:26.13.0-alpine AS runtime
+FROM node:26.15.1-alpine AS runtime
 
 WORKDIR /app
 
-# Use existing `node` user (uid 1000) from node:26.13.0-alpine base image
+# Use existing `node` user (uid 1000) from node:26.15.1-alpine base image
 # instead of creating a custom user — same numeric IDs, no clash.
 
 # Copy built output

@@ -1,9 +1,9 @@
 # Stage 1: Build
-# Base images are pinned by tag + multi-arch manifest digest (node:26.13.0-alpine),
+# Base images are pinned by tag + multi-arch manifest digest (node:26.15.1-alpine),
 # and the version assertion below fails the build if the resolved image differs.
-FROM node:26.13.0-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 AS builder
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 
-RUN test "$(node --version)" = "v26.13.0"
+RUN test "$(node --version)" = "v26.15.1"
 
 WORKDIR /app
 
@@ -35,9 +35,9 @@ RUN pnpm build
 RUN pnpm prune --prod --ignore-scripts
 
 # Stage 2: Runtime
-FROM node:26.13.0-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 AS runtime
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime
 
-RUN test "$(node --version)" = "v26.13.0"
+RUN test "$(node --version)" = "v26.15.1"
 
 WORKDIR /app
 
