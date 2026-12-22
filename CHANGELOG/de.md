@@ -11,6 +11,20 @@
 - Browsertests warten auf das geladene Seitenleistenlogo, die Rückmeldung des OIDC-Formulars und die gespeicherte Sprache. Testdaten werden nach dem Verlassen der Testseite entfernt.
 - MCP-Image-Publish-Workflow: Die GHCR-Tag-Prüfung erkennt jetzt die exakte Buildx-Meldung „`<Image>:<Version>`: not found“ (sowie die klassischen „manifest unknown“-Meldungen für genau dieses Image) als fehlenden Tag, sodass eine neue Version gepusht werden kann. Vorhandene Tags werden weiterhin übersprungen; Authentifizierungs-, Netzwerk- und alle anderen oder gemischten Fehler lassen den Lauf weiterhin fehlschlagen. Ein erfolgreicher Login beweist keine Schreibberechtigung für das Paket.
 
+## [0.48.0] — 2026-12-22
+
+### Hinzugefügt
+- Dashboard: Port-Belegung pro Switch. Ein Balken je Switch ersetzt den Ring über alle Ports.
+- Dashboard: Warnungen lassen sich über das Augen-Symbol ausblenden und wieder anzeigen. Das gilt nur für das eigene Konto. Eine Warnung kommt zurück, wenn das Problem behoben war und erneut auftritt. Doppelte IPs bleiben immer sichtbar.
+- Dashboard: Schnellzugriffe zum Anlegen von Switch oder Subnetz.
+
+### Geändert
+- Dashboard: Warnungen stehen jetzt oben und brauchen deutlich weniger Platz.
+- Dashboard: Die vier Kacheln zeigen eine kurze Zusatzinfo, etwa „138 von 240 Ports aktiv“.
+- Dashboard: Favoriten stehen mit Stern oben in der Switch- und Subnetz-Liste statt in einem eigenen Abschnitt.
+- Dashboard: Die letzten Aktivitäten zeigen nur den gewählten Standort und fassen aufeinanderfolgende Änderungen am selben Objekt zusammen. „Alle Standorte“ zeigt weiterhin alles. Einträge zu Objekten, die vor dieser Version gelöscht wurden, haben keinen gespeicherten Standort und erscheinen nur dort.
+- Datenbankmigration (läuft automatisch): Aktivitäten speichern ihren Standort, ausgeblendete Warnungen werden pro Benutzer gespeichert. Beides ist im Backup enthalten.
+
 ## [0.47.6] — 2026-12-22
 
 ### Geändert

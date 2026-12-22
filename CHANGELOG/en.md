@@ -11,6 +11,20 @@
 - Synchronize the browser tests with sidebar image loading, completed OIDC form saves, persisted language selection, and fixture cleanup.
 - MCP image publish workflow: the GHCR tag check now treats the exact Buildx "`<image>:<version>`: not found" error (and the classic manifest-unknown messages for that exact image) as a missing tag, so a new version can be pushed. Existing tags are still skipped; authentication, network and any other or mixed errors still fail the run. A successful login does not prove package write permission.
 
+## [0.48.0] — 2026-12-22
+
+### Added
+- Dashboard: port usage per switch. One bar per switch replaces the overall port ring.
+- Dashboard: warnings can be hidden with the eye icon and shown again. This applies only to your own account. A warning returns once its problem was solved and occurs again. Duplicate IPs always stay visible.
+- Dashboard: shortcuts to create a switch or subnet.
+
+### Changed
+- Dashboard: warnings are now at the top and need far less space.
+- Dashboard: the four tiles show a short detail, such as "138 of 240 ports up".
+- Dashboard: favorites are marked with a star at the top of the switch and subnet lists instead of a separate section.
+- Dashboard: recent activity shows only the selected site and combines consecutive changes to the same object. "All sites" still shows everything. Entries of objects deleted before this version have no recorded site and appear only there.
+- Database migration (applied automatically): activity entries store their site, and hidden warnings are stored per user. Both are part of the backup.
+
 ## [0.47.6] — 2026-12-22
 
 ### Changed

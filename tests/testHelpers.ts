@@ -156,6 +156,7 @@ export async function createTestPrisma(): Promise<TestPrismaContext> {
       prisma.appSettings.deleteMany(),
       prisma.customDeviceType.deleteMany(),
       prisma.apiToken.deleteMany(),
+      prisma.dismissedWarning.deleteMany(),
       prisma.user.deleteMany(),
       prisma.site.deleteMany()
     ])

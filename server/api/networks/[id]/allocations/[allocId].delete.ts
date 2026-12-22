@@ -1,3 +1,4 @@
+import { activityRepository } from '../../../../repositories/activityRepository'
 import { ipAllocationImpactToken, ipAllocationRepository } from '../../../../repositories/ipAllocationRepository'
 import { logActivity } from '../../../../utils/activityLog'
 import { runSafeDelete } from '../../../../utils/deleteImpact'
@@ -27,6 +28,7 @@ export default defineEventHandler(async (event) => {
 
   await logActivity(event, {
     action: 'delete',
+    site_id: await activityRepository.findSiteId('network', result.impact.allocation.network_id),
     entity_type: 'ip_allocation',
     entity_id: allocId,
     entity_name: result.impact.allocation.ip_address,

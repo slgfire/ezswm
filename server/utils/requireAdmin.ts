@@ -90,7 +90,7 @@ export type PolicyDecision = 'allow' | 'forbidden'
  *  - GET/HEAD allowed everywhere except admin-only prefixes (users, backup, admin,
  *    OIDC config/check),
  *  - plus exactly: GET/PUT own /api/users/<self>, PUT own /api/users/<self>/password
- *    and POST /api/auth/logout.
+ *    and POST /api/auth/logout, plus PUT/DELETE of their own dismissed dashboard warnings.
  */
 export function evaluateRolePolicy(input: { role: string, method: string, path: string, userId: string }): PolicyDecision {
   if (input.role === 'admin') return 'allow'
@@ -114,6 +114,9 @@ export function evaluateRolePolicy(input: { role: string, method: string, path: 
       return 'allow'
     }
   }
+
+  // Hiding a dashboard warning only affects the caller's own view (handlers bind it to the session user).
+  if (/^\/api\/dashboard\/dismissed-warnings\/[^/]+\/[^/]+$/.test(lower) && (method === 'PUT' || method === 'DELETE')) return 'allow'
 
   if (ADMIN_ONLY_PREFIXES.some(p => matchesPrefix(lower, p))) return 'forbidden'
   return SAFE_METHODS.has(method) ? 'allow' : 'forbidden'
@@ -158,7 +161,7 @@ const API_TOKEN_DENY_RULES: DenyRule[] = [
   // Layout-template file export: same class as /api/export/templates (templates stay denied for tokens).
   { methods: 'get', re: /^\/api\/layout-templates\/[^/]+\/export$/ },
   { methods: 'any', re: /^\/api\/activity(\/|$)/ },
-  { methods: 'any', re: /^\/api\/dashboard\/stats$/ },
+  { methods: 'any', re: /^\/api\/dashboard\/(stats$|dismissed-warnings(\/|$))/ },
   // Imports (both families + layout templates): default deny
   { methods: 'any', re: /^\/api\/data\/import(\/|$)/ },
   { methods: 'non-get', re: /^\/api\/import(\/|$)/ },

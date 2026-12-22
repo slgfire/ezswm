@@ -37,6 +37,7 @@ export default defineEventHandler(async (event) => {
 
   await logActivity(event, {
     action: 'delete',
+    site_id: result.impact.vlan.site_id,
     entity_type: 'vlan',
     entity_id: id,
     entity_name: result.impact.vlan.name,

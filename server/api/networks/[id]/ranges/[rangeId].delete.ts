@@ -1,3 +1,4 @@
+import { activityRepository } from '../../../../repositories/activityRepository'
 import { ipRangeImpactToken, ipRangeRepository } from '../../../../repositories/ipRangeRepository'
 import { logActivity } from '../../../../utils/activityLog'
 import { runSafeDelete } from '../../../../utils/deleteImpact'
@@ -28,6 +29,7 @@ export default defineEventHandler(async (event) => {
   const { range } = result.impact
   await logActivity(event, {
     action: 'delete',
+    site_id: await activityRepository.findSiteId('network', range.network_id),
     entity_type: 'ip_range',
     entity_id: rangeId,
     entity_name: `${range.start_ip} - ${range.end_ip}`,

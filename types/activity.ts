@@ -3,6 +3,8 @@ export type ActivityAction = 'create' | 'update' | 'delete' | 'duplicate' | 'upd
 export interface ActivityEntry {
   id: string
   user_id: string
+  /** Site the change belongs to; null for global objects and unresolvable older entries. */
+  site_id?: string | null
   action: ActivityAction
   entity_type: string
   entity_id: string

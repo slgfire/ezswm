@@ -28,6 +28,7 @@ function inventoryTables(db: PrismaClient) {
 function backupOnlyTables(db: PrismaClient) {
   return {
     users: exportRows(page => db.user.findMany({ ...page, orderBy: { id: 'asc' } })),
+    dismissedWarnings: exportRows(page => db.dismissedWarning.findMany({ ...page, orderBy: { id: 'asc' } })),
     oidcConfig: exportRows(page => db.oidcConfig.findMany({ ...page, orderBy: { id: 'asc' } })),
     patchPanels: exportRows(page => db.patchPanel.findMany({ ...page, orderBy: { id: 'asc' } })),
     patchPanelSockets: exportRows(page => db.patchPanelSocket.findMany({ ...page, orderBy: { id: 'asc' } })),

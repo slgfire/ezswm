@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
 
   await logActivity(event, {
     action: 'delete',
+    site_id: existing.site_id,
     entity_type: 'switch',
     entity_id: existing.id,
     entity_name: existing.name,

@@ -207,6 +207,8 @@ export default defineEventHandler(async (event) => {
     // Log the undo itself so it shows up in the audit trail.
     await logActivity(event, {
       action: 'update',
+      // The undone object may be gone; keep its recorded site.
+      ...(entry.site_id ? { site_id: entry.site_id } : {}),
       entity_type,
       entity_id: entry.entity_id,
       entity_name: entry.entity_name,

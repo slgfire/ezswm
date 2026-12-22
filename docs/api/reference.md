@@ -269,6 +269,8 @@ The UI calls this entity **Subnets**. API paths stay `/api/networks` for compati
 |--------|----------|-------------|
 | GET | `/api/search` | Global search (switches/VLANs/subnets/allocations/ranges/templates/LAGs/patch panels) |
 | GET | `/api/dashboard/stats` | Dashboard counters/utilization |
+| PUT | `/api/dashboard/dismissed-warnings/:kind/:entityId` | Hide a warning (`high_usage` or `orphan_vlan`) for the signed-in user; session only |
+| DELETE | `/api/dashboard/dismissed-warnings/:kind/:entityId` | Show a hidden warning again; session only |
 | GET | `/api/subnet-calculator` | CIDR calculation utility |
 | GET | `/api/sites/:siteId/topology` | Topology graph payload |
 | GET | `/api/sites/:siteId/topology-layout` | Get saved topology node positions |
