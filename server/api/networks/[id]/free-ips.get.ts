@@ -2,6 +2,7 @@ import { networkRepository } from '../../../repositories/networkRepository'
 import { ipAllocationRepository } from '../../../repositories/ipAllocationRepository'
 import { ipRangeRepository } from '../../../repositories/ipRangeRepository'
 import { findFreeIPs } from '../../../utils/ipv4'
+import { assertIpv4Network } from '../../../utils/ipv6'
 import { freeIpQuerySchema } from '../../../validators/networkSchemas'
 
 /**
@@ -24,6 +25,7 @@ export default defineEventHandler(async (event) => {
   if (!network) {
     throw createError({ statusCode: 404, statusMessage: 'Network not found' })
   }
+  assertIpv4Network(network)
 
   const [allocations, ranges] = await Promise.all([
     ipAllocationRepository.list(network.id),

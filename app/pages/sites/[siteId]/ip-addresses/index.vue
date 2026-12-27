@@ -375,7 +375,7 @@ const columns = computed<TableColumn<IpAllocationEnriched>[]>(() => [
         : 'i-heroicons-arrows-up-down',
       onClick: () => column.toggleSorting(column.getIsSorted() === 'asc')
     }),
-    sortingFn: (a, b) => ipToLong(a.getValue<string>('ip_address')) - ipToLong(b.getValue<string>('ip_address'))
+    sortingFn: (a, b) => compareAddresses(a.getValue<string>('ip_address'), b.getValue<string>('ip_address'))
   },
   { accessorKey: 'hostname', header: t('ipAddresses.fields.hostname') },
   { accessorKey: 'mac_address', header: t('ipAddresses.fields.macAddress') },

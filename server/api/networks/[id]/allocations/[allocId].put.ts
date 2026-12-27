@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
   const body = await readBody(event)
   const parsed = updateIpAllocationSchema.parse(body)
 
-  const updated = await ipAllocationRepository.update(allocId, parsed as Partial<Omit<IPAllocation, 'id' | 'created_at'>>)
+  const updated = await ipAllocationRepository.update(allocId, parsed as Partial<Omit<IPAllocation, 'id' | 'created_at'>>, { manualIpv6: true })
 
   await logActivity(event, {
     action: 'update',

@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   const body = await readBody(event)
   const parsed = createIpAllocationSchema.parse(body)
 
-  const created = await ipAllocationRepository.create(network.id, parsed)
+  const created = await ipAllocationRepository.create(network.id, parsed, { manualIpv6: true })
 
   await logActivity(event, {
     action: 'create',

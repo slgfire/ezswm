@@ -6,6 +6,7 @@ import type { PrismaClient } from '@prisma/client'
 import { buildIdMap, mergeIdMaps, remapJson } from '../utils/idMapping'
 import { slugify } from '../utils/slugify'
 import { canonicalizeCIDR, isValidCIDR } from '../utils/ipv4'
+import { looksLikeIpv6 } from '../utils/ipv6'
 import { findAllocationConflict, findNetworkConflict } from '../utils/networkConflicts'
 
 /**
@@ -182,6 +183,12 @@ export async function runJsonToPrismaMigration(opts: {
 
   // 2b. Preflight scoped uniqueness. Fails the whole migration (nothing written, JSON
   //     files stay in place) instead of skipping or dropping conflicting rows.
+  const v6Network = networks.find(n => n.address_family === 6 || looksLikeIpv6(pickString(n, 'subnet')))
+  const v6Allocation = allocations.find(a => looksLikeIpv6(pickString(a, 'ip_address')))
+  if (v6Network || v6Allocation) {
+    const what = v6Network ? `network "${pickString(v6Network, 'subnet')}"` : `address "${pickString(v6Allocation!, 'ip_address')}"`
+    throw new Error(`Legacy JSON migration aborted, source files left untouched: IPv6 data is not supported here (${what}).`)
+  }
   const mappedNetworks = networks.flatMap((n) => {
     const siteId = typeof n.site_id === 'string' ? siteMap.get(n.site_id) : undefined
     if (!siteId) return []

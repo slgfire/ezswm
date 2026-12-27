@@ -69,7 +69,7 @@
                 />
               </UTooltip>
             </div>
-            <UButton v-if="canEditInfrastructure && !isIpv6" icon="i-heroicons-plus" size="sm" @click="openAddPanel()">
+            <UButton v-if="canEditInfrastructure" icon="i-heroicons-plus" size="sm" @click="openAddPanel()">
               {{ $t('common.add') }}
             </UButton>
           </div>
@@ -112,8 +112,8 @@
 
             <!-- Allocation rows -->
             <template v-else-if="row.kind === 'allocation'">
-              <div class="w-40 shrink-0">
-                <SharedCopyButton :value="(row.data as IPAllocation).ip_address"><code class="font-mono text-xs text-highlighted">{{ (row.data as IPAllocation).ip_address }}</code></SharedCopyButton>
+              <div class="w-40 shrink-0" :class="{ 'sm:w-72': isIpv6 }">
+                <SharedCopyButton :value="(row.data as IPAllocation).ip_address"><code class="font-mono text-xs text-highlighted" :class="{ 'break-all': isIpv6 }">{{ (row.data as IPAllocation).ip_address }}</code></SharedCopyButton>
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
@@ -279,6 +279,7 @@
       :error="addPanelError"
       :saving="addPanelMode === 'ip' ? creatingAlloc : creatingRange"
       :is-special-net="isSpecialNet"
+      :is-ipv6="isIpv6"
       :device-type-options="deviceTypeOptions"
       :device-types-ready="!!settings"
       :alloc-status-options="allocStatusOptions"
@@ -549,8 +550,9 @@ const unifiedList = computed<UnifiedRow[]>(() => {
     rows.push({ key: 'bc', kind: 'fixed', sortIp: ipToLong(info.broadcast), ip: info.broadcast, label: bcLabel })
   }
 
-  // Allocation rows; IPv6 rows keep the order of the server
-  for (const a of allocations.value) {
+  // Allocation rows; an IPv6 subnet has no other rows, so sorting them here is enough
+  const sorted = isIpv6.value ? [...allocations.value].sort((a, b) => compareAddresses(a.ip_address, b.ip_address)) : allocations.value
+  for (const a of sorted) {
     rows.push({ key: `alloc-${a.id}`, kind: 'allocation', sortIp: isIpv6.value ? 0 : ipToLong(a.ip_address), data: a })
   }
 
@@ -758,7 +760,9 @@ async function onCreateAllocation() {
   }
   try {
     if (target) {
-      await updateAllocation(target.id, body)
+      // The server refuses the address of an IPv6 entry, even unchanged.
+      const { ip_address: _address, ...details } = body
+      await updateAllocation(target.id, isIpv6.value ? details : body)
       if (generation !== permissionGeneration || !canEditInfrastructure.value || !showAddPanel.value || editAllocTarget.value?.id !== target.id) return
       toast.add({ title: t('networks.allocations.messages.updated'), color: 'success' })
     } else {

@@ -53,7 +53,6 @@ test.describe('IPv6 networks', () => {
     await expect(main).toContainText(PREFIX)
     await expect(main).toContainText('Review the documented addresses of this IPv6 subnet.')
     // No IPv4-only controls or numbers
-    await expect(main.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0)
     await expect(main.getByRole('button', { name: 'Address map' })).toHaveCount(0)
     for (const text of ['Mask', 'Hosts', 'Broadcast', 'Free']) await expect(main.getByText(text, { exact: true })).toHaveCount(0)
 
@@ -73,6 +72,99 @@ test.describe('IPv6 networks', () => {
     await expect(main).toContainText(PREFIX)
   })
 
+  test('admin adds addresses on the subnet page and edits only their details', async ({ page, request }) => {
+    const { data } = await (await request.get(`/api/networks?site_id=${site.id}`)).json() as { data: Array<{ slug: string, subnet: string }> }
+    await page.goto(`${route}/${data.find(n => n.subnet === PREFIX)!.slug}`)
+    await page.waitForLoadState('networkidle')
+    const main = page.locator('main')
+    await main.getByRole('button', { name: 'Add', exact: true }).click()
+    const panel = page.getByRole('dialog')
+    const address = panel.getByLabel('IP Address')
+    // Nothing is suggested, and a range cannot be chosen.
+    await expect(address).toHaveValue('')
+    await expect(panel.getByRole('button', { name: /range/i })).toHaveCount(0)
+    await address.fill('2001:0DB8:10::0010')
+    await panel.getByLabel('Hostname').fill('pilot-host')
+    await panel.getByRole('button', { name: 'Add', exact: true }).last().click()
+    await expect(panel).toHaveCount(0)
+    await page.reload()
+    await expect(main.getByText('2001:db8:10::10', { exact: true })).toHaveCount(1)
+
+    await main.getByText('pilot-host', { exact: true }).click()
+    await expect(panel.getByLabel('IP Address')).toBeDisabled()
+    await panel.getByLabel('Hostname').fill('pilot-host-2')
+    const put = page.waitForResponse(r => r.request().method() === 'PUT')
+    await panel.getByRole('button', { name: 'Save' }).click()
+    const saved = await put
+    expect(saved.status()).toBe(200)
+    expect(Object.keys(saved.request().postDataJSON() as object)).toEqual(['hostname', 'status'])
+    await expect(main).toContainText('pilot-host-2')
+  })
+
+  test('admin adds an address on the site-wide page without losing the chosen network', async ({ page, request }) => {
+    await created(request, '/api/networks', { site_id: site.id, name: 'Lab v4', subnet: '192.0.2.0/24' })
+    await page.goto(route.replace('/subnets', '/ip-addresses'))
+    await page.waitForLoadState('networkidle')
+    await page.locator('main').getByRole('button', { name: /add/i }).first().click()
+    const panel = page.getByRole('dialog')
+    const network = panel.getByRole('combobox').first()
+    const address = panel.getByLabel('IP Address')
+    await network.click()
+    await page.getByRole('option', { name: /Lab v6/ }).click()
+    // An address of another network does not replace the explicit choice.
+    await address.fill('192.0.2.10')
+    await expect(network).toContainText('Lab v6')
+    await address.fill('2001:db8:10::20')
+    await expect(network).toContainText('Lab v6')
+    await panel.getByLabel('Hostname').fill('site-wide')
+    await panel.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(panel).toHaveCount(0)
+    await page.reload()
+    const table = page.getByTestId('ip-address-table')
+    await expect(table).toContainText('2001:db8:10::20')
+
+    await table.getByText('site-wide', { exact: true }).click()
+    await expect(panel.getByLabel('IP Address')).toBeDisabled()
+    await panel.getByLabel('Description').fill('edited')
+    const put = page.waitForResponse(r => r.request().method() === 'PUT')
+    await panel.getByRole('button', { name: 'Save' }).click()
+    const saved = await put
+    expect(saved.status()).toBe(200)
+    expect(Object.keys(saved.request().postDataJSON() as object)).toEqual(['hostname', 'description', 'status'])
+
+    // IPv4 still finds its network from the typed address.
+    await expect(panel).toHaveCount(0)
+    await page.locator('main').getByRole('button', { name: /add/i }).first().click()
+    await address.fill('192.0.2.10')
+    await expect(network).toContainText('Lab v4')
+  })
+
+  test('the switch port panel offers no IPv6 addresses', async ({ page, request }) => {
+    const vlan = await created(request, '/api/vlans', { site_id: site.id, vlan_id: 66, name: 'Dual', color: '#2244AA' })
+    const four = await created(request, '/api/networks', { site_id: site.id, name: 'Dual v4', subnet: '198.51.100.0/24', vlan_id: vlan.id })
+    const six = await created(request, '/api/networks', { site_id: site.id, name: 'Dual v6', subnet: '2001:db8:66::/64', vlan_id: vlan.id })
+    await created(request, `/api/networks/${four.id}/allocations`, { ip_address: '198.51.100.5', hostname: 'dual-four' })
+    await created(request, `/api/networks/${six.id}/allocations`, { ip_address: '2001:db8:66::5', hostname: 'dual-six' })
+    const template = await created(request, '/api/layout-templates', { name: `IPv6 ${suffix}`, units: [{ unit_number: 1, blocks: [{ type: 'rj45', count: 4, start_index: 1, rows: 1 }] }] })
+    const sw = await created(request, '/api/switches', { site_id: site.id, name: 'Dual switch', layout_template_id: template.id })
+    try {
+      const { ports } = await (await request.get(`/api/switches/${sw.id}`)).json() as { ports: Array<{ id: string }> }
+      const linked = await request.put(`/api/switches/${sw.id}/ports/${ports[0]!.id}`, { data: { status: 'up', port_mode: 'access', access_vlan: 66 } })
+      expect(linked.ok(), await linked.text()).toBe(true)
+      await page.goto(`/sites/${site.slug}/switches/${sw.slug}`)
+      await page.waitForLoadState('networkidle')
+      await page.locator('main').getByRole('button', { name: /: up/ }).first().click()
+      const panel = page.getByRole('dialog')
+      await panel.getByRole('button', { name: 'Device', exact: true }).click()
+      await panel.getByLabel('Device', { exact: true }).click()
+      await expect(page.getByRole('option', { name: /dual-four/ })).toBeVisible()
+      await expect(page.getByRole('option', { name: /dual-six/ })).toHaveCount(0)
+    } finally {
+      await request.delete(`/api/switches/${sw.id}`)
+      await request.delete(`/api/layout-templates/${template.id}`)
+    }
+  })
+
   test('viewer sees the network in German without create or edit controls', async ({ browser, baseURL }) => {
     const ctx = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
     expect((await ctx.request.post('/api/auth/login', { data: { username: viewer.username, password: viewer.password } })).ok()).toBe(true)
@@ -86,6 +178,8 @@ test.describe('IPv6 networks', () => {
     await expect(main).toContainText(PREFIX)
     await expect(main.getByRole('button', { name: 'Bearbeiten' })).toHaveCount(0)
     await expect(main.getByRole('button', { name: 'Löschen' })).toHaveCount(0)
+    await expect(main).toContainText('2001:db8:10::10')
+    await expect(main.getByRole('button', { name: 'Hinzufügen', exact: true })).toHaveCount(0)
     await ctx.close()
   })
 })

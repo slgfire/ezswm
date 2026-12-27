@@ -3,6 +3,7 @@ import type { Prisma, PrismaClient } from '@prisma/client'
 import { prisma } from '../db/client'
 import type { IPAllocation } from '../../types/ipAllocation'
 import { isValidIPv4, isIPInSubnet, isUsableHostIP, isValidMacAddress, subnetRangeError, parseSubnet, ipToLong } from '../utils/ipv4'
+import { ipv6Error, isIpv6InPrefix, looksLikeIpv6, parseIpv6Address } from '../utils/ipv6'
 import { hasConflictToken } from './networkRepository'
 import { assertDeviceTypeAssignable } from './customDeviceTypeRepository'
 import { deleteImpactToken, type DeleteOutcome } from '../utils/deleteImpact'
@@ -19,6 +20,9 @@ interface AllocationRow {
   created_at: string
   updated_at: string
 }
+
+/** Only the two allocation routes pass this: every other writer must not touch IPv6 networks. */
+interface ManualIpv6Option { manualIpv6?: boolean }
 
 type IPAllocationUpdateInput = Partial<Omit<IPAllocation, 'id' | 'created_at'>>
 
@@ -63,6 +67,47 @@ async function mapAllocationConflict<T>(ip: string, fn: () => Promise<T>): Promi
   }
 }
 
+/** IPv6 insert: the parent is read in the same transaction, uniqueness is enforced by the DB trigger. */
+async function createIpv6Allocation(
+  networkId: string,
+  data: Omit<IPAllocation, 'id' | 'network_id' | 'created_at' | 'updated_at'>,
+  allowLegacy?: boolean
+): Promise<IPAllocation> {
+  if (isValidIPv4(data.ip_address)) throw ipv6Error('ADDRESS_FAMILY_MISMATCH')
+  const ip = parseIpv6Address(data.ip_address)
+  if (data.mac_address && !isValidMacAddress(data.mac_address)) {
+    throw createError({ statusCode: 400, message: 'Invalid MAC address format (expected XX:XX:XX:XX:XX:XX)' })
+  }
+  try {
+    const row = await prisma.$transaction(async (tx) => {
+      const network = await tx.network.findUnique({ where: { id: networkId }, select: { subnet: true } })
+      if (!network) throw createError({ statusCode: 404, message: 'Network not found' })
+      if (!isIpv6InPrefix(ip, network.subnet)) {
+        throw ipv6Error('ADDRESS_OUTSIDE_NETWORK', `IP ${ip} is not within subnet ${network.subnet}`)
+      }
+      if (data.device_type) await assertDeviceTypeAssignable(data.device_type, { allowLegacy, client: tx })
+      const now = new Date().toISOString()
+      return tx.ipAllocation.create({ data: {
+        id: randomUUID(),
+        network_id: networkId,
+        ip_address: ip,
+        hostname: data.hostname ?? null,
+        mac_address: data.mac_address ?? null,
+        device_type: data.device_type ?? null,
+        description: data.description ?? null,
+        status: data.status,
+        created_at: now,
+        updated_at: now
+      } })
+    })
+    return rowToAllocation(row)
+  } catch (err) {
+    if (hasConflictToken(err, 'IP_ALLOCATION_CONFLICT')) {
+      throw createError({ statusCode: 409, message: allocationConflictError(ip).message, data: { code: 'IP_ALLOCATION_CONFLICT' } })
+    }
+    throw err
+  }
+}
 
 /** Rows a single allocation delete touches: itself plus the port links the FK clears. */
 export interface IpAllocationDeleteImpact {
@@ -105,14 +150,20 @@ export const ipAllocationRepository = {
   async create(
     networkId: string,
     data: Omit<IPAllocation, 'id' | 'network_id' | 'created_at' | 'updated_at'>,
-    options: { allowLegacyDeviceType?: boolean } = {}
+    options: { allowLegacyDeviceType?: boolean } & ManualIpv6Option = {}
   ): Promise<IPAllocation> {
     const network = await prisma.network.findUnique({ where: { id: networkId } })
     if (!network) {
       throw createError({ statusCode: 404, message: 'Network not found' })
     }
 
+    if (network.address_family === 6) {
+      if (!options.manualIpv6) throw ipv6Error('IPV6_NOT_SUPPORTED')
+      return createIpv6Allocation(networkId, data, options.allowLegacyDeviceType)
+    }
+
     if (!isValidIPv4(data.ip_address)) {
+      if (looksLikeIpv6(data.ip_address)) throw ipv6Error('ADDRESS_FAMILY_MISMATCH')
       throw createError({ statusCode: 400, message: 'Invalid IP address' })
     }
 
@@ -166,7 +217,7 @@ export const ipAllocationRepository = {
     return rowToAllocation(row)
   },
 
-  async update(id: string, data: IPAllocationUpdateInput): Promise<IPAllocation> {
+  async update(id: string, data: IPAllocationUpdateInput, options: ManualIpv6Option = {}): Promise<IPAllocation> {
     const current = await prisma.ipAllocation.findUnique({ where: { id } })
     if (!current) {
       throw createError({ statusCode: 404, message: 'IP allocation not found' })
@@ -180,6 +231,12 @@ export const ipAllocationRepository = {
       throw createError({ statusCode: 404, message: 'Network not found' })
     }
 
+    // An IPv6 address or parent never changes after creation; descriptive fields may.
+    if (currentNetwork.address_family === 6 || targetNetwork.address_family === 6) {
+      const descriptive = data.network_id === undefined && data.ip_address === undefined
+      if (!options.manualIpv6 || !descriptive) throw ipv6Error('IPV6_NOT_SUPPORTED')
+    }
+
     if (data.network_id && targetNetwork.site_id !== currentNetwork.site_id) {
       throw createError({ statusCode: 400, message: 'Cross-site network moves are not allowed' })
     }
@@ -189,6 +246,7 @@ export const ipAllocationRepository = {
 
     if (shouldValidateIp) {
       if (!isValidIPv4(nextIp)) {
+        if (looksLikeIpv6(nextIp)) throw ipv6Error('ADDRESS_FAMILY_MISMATCH')
         throw createError({ statusCode: 400, message: 'Invalid IP address' })
       }
 

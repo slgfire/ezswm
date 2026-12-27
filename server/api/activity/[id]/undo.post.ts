@@ -1,5 +1,6 @@
 import { prisma } from '../../../db/client'
 import { activityRepository } from '../../../repositories/activityRepository'
+import { assertUndoIpv4Only } from '../../../repositories/activityUndoRepository'
 import { logActivity } from '../../../utils/activityLog'
 import { siteRepository } from '../../../repositories/siteRepository'
 import { vlanRepository } from '../../../repositories/vlanRepository'
@@ -192,6 +193,8 @@ export default defineEventHandler(async (event) => {
       message: `Undo not yet supported for entity_type "${entity_type}". Supported: ${[...SIMPLE_ENTITIES].join(', ')}.`
     })
   }
+
+  await assertUndoIpv4Only(entry)
 
   try {
     if (action === 'create') {

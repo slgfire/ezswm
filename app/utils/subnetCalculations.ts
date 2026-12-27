@@ -100,6 +100,12 @@ export function compareSubnets(a: string, b: string): number {
   return keyA < keyB ? -1 : keyA > keyB ? 1 : 0
 }
 
+/** Orders addresses numerically, with IPv4 before IPv6. */
+export function compareAddresses(a: string, b: string): number {
+  if (!a.includes(':') && !b.includes(':')) return ipToLong(a) - ipToLong(b)
+  return compareSubnets(a, b)
+}
+
 /**
  * Abbreviates an end IP address when it shares leading octets with the start IP.
  * Example: abbreviateEndIp('10.0.1.1', '10.0.1.50') → '.50'

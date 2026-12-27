@@ -129,6 +129,7 @@ export async function recoverArchivedAllocations(opts: {
   }
 
   const currentNetworks = await prisma.network.findMany({
+    where: { address_family: 4 },
     select: { id: true, site_id: true, subnet: true, name: true }
   })
   const currentSitesById = new Map(

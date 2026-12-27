@@ -159,7 +159,26 @@ Existing defects found on the way, present for IPv4 too and not changed here:
 - Create form: after a prefix error is corrected, the first click on Save is lost, because the vanishing error moves the button.
 - Detail page opened by slug: renaming the network saves, then reloads the old slug and shows "Not found".
 
-## Planned, not run (pilot feature checks; T001–T030 are recorded above)
+### T031–T050: User Story 2, assign individual IPv6 addresses
+
+Tests first: 33 of 47 server tests and both comparator tests failed before the implementation. The new browser cases failed against a build of the previous commit, including the port panel case (it offered the IPv6 address).
+
+Implementation notes and deviations:
+
+- **T035:** `ipAllocationSchemas.ts` needed no change: `ip_address` is already a free string and `network_id` already reaches the repository.
+- **T037:** both allocation routes pass `manualIpv6: true`; every other caller is refused by default.
+- **T040/T041:** one shared guard, `assertUndoIpv4Only`, serves the one-step route and both MCP steps. It also refuses to undo a site or VLAN create that would remove or untag an IPv6 network.
+- **T048:** the body is built in `IpAddressForm.vue`, so the address is left out there; the page only needed the sort order.
+- **T049:** the port panel loads IPv4 networks only.
+- An address typed into the site-wide form never replaces an explicitly chosen IPv6 network, also when it is an IPv4 address.
+
+| Check | Result |
+|---|---|
+| Full `vitest run` (includes the T050 suites) | 1643 passed, 1 skipped |
+| `pnpm lint`, `pnpm typecheck` | exit 0 |
+| E2E `ipv6-pilot` against a production build | 6 passed |
+
+## Planned, not run (pilot feature checks; T001–T050 are recorded above)
 
 | Check | Reference | Why not run |
 |-------|-----------|-------------|

@@ -682,7 +682,8 @@ async function fetchAllocations() {
 
     // Fetch all networks
     const netRes = await apiFetch<{ data?: Network[]; items?: Network[] } | Network[]>('/api/networks', { params })
-    const allNets = Array.isArray(netRes) ? netRes : (netRes.data || netRes.items || [])
+    // Ports link to IPv4 addresses only.
+    const allNets = (Array.isArray(netRes) ? netRes : (netRes.data || netRes.items || [])).filter(net => net.address_family !== 6)
     allNetworks.value = allNets
 
     // Fetch allocations from all networks in parallel

@@ -68,8 +68,8 @@
       </dl>
 
       <form v-else class="space-y-4" @submit.prevent="onSubmit">
-        <UFormField :label="$t('ipAddresses.fields.ipAddress')" required>
-          <UInput v-model="form.ip_address" placeholder="10.0.1.10" required :color="error ? 'error' : undefined" class="w-full" />
+        <UFormField :label="$t('ipAddresses.fields.ipAddress')" :help="isIpv6 && editTarget ? $t('networks.ipv6.addressEditHint') : undefined" required>
+          <UInput v-model="form.ip_address" :placeholder="isIpv6 ? '2001:db8:10::10' : '10.0.1.10'" :disabled="isIpv6 && !!editTarget" required :color="error ? 'error' : undefined" class="w-full" />
         </UFormField>
 
         <!-- Network: editable + auto-preselected (add); read-only (edit) -->
@@ -183,10 +183,11 @@ const networkOptions = computed(() =>
 // Auto-derive the network from the typed IP (add mode only); the user can override.
 const derivedNetwork = computed(() => {
   if (props.editTarget) return null
-  return findNetworkForIP(form.value.ip_address.trim(), props.networks)
+  return findNetworkForIP(form.value.ip_address.trim(), props.networks.filter(n => n.address_family !== 6))
 })
 watch(derivedNetwork, (net) => {
-  if (net) manualNetworkId.value = net.id
+  // An IPv6 network is only ever chosen explicitly, so a typed address never replaces it.
+  if (net && !isIpv6.value) manualNetworkId.value = net.id
 })
 
 const effectiveNetworkId = computed(() =>
@@ -196,6 +197,7 @@ const effectiveNetworkId = computed(() =>
 const selectedNetwork = computed(() =>
   props.networks.find(n => n.id === effectiveNetworkId.value) ?? null
 )
+const isIpv6 = computed(() => selectedNetwork.value?.address_family === 6)
 const selectedVlan = computed(() => {
   const vlanId = selectedNetwork.value?.vlan_id
   return vlanId ? props.vlans.find(v => v.id === vlanId) ?? null : null
@@ -259,7 +261,8 @@ function onDelete() {
 function onSubmit() {
   if (props.readonly || !effectiveNetworkId.value) return
   const body: Partial<IPAllocation> = {
-    ip_address: form.value.ip_address.trim(),
+    // The server refuses the address of an IPv6 entry, even unchanged.
+    ...(isIpv6.value && props.editTarget ? {} : { ip_address: form.value.ip_address.trim() }),
     hostname: form.value.hostname.trim() || undefined,
     mac_address: form.value.mac_address.trim() || undefined,
     device_type: (form.value.device_type || undefined) as DeviceType | undefined,

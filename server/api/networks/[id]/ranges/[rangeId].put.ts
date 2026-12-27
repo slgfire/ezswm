@@ -1,4 +1,6 @@
 import { ipRangeRepository } from '../../../../repositories/ipRangeRepository'
+import { networkRepository } from '../../../../repositories/networkRepository'
+import { assertIpv4Network } from '../../../../utils/ipv6'
 import { updateIpRangeSchema } from '../../../../validators/ipRangeSchemas'
 import { logActivity } from '../../../../utils/activityLog'
 import type { IPRange } from '../../../../../types/ipRange'
@@ -15,6 +17,10 @@ export default defineEventHandler(async (event) => {
   if (!existing) {
     throw createError({ statusCode: 404, statusMessage: 'IP range not found' })
   }
+
+  // The repository guards the range's own network; this guards the one in the URL.
+  const urlNetwork = event.context.params?.id ? await networkRepository.getById(event.context.params.id) : null
+  if (urlNetwork) assertIpv4Network(urlNetwork)
 
   const body = await readBody(event)
   const parsed = updateIpRangeSchema.parse(body)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareSubnets, isIpv6PrefixText, parseSubnetInfo } from '../app/utils/subnetCalculations'
+import { compareAddresses, compareSubnets, ipToLong, isIpv6PrefixText, parseSubnetInfo } from '../app/utils/subnetCalculations'
 import { addressBlocks, buildAddressCells, suggestFreeIp, supportsAddressMap } from '../app/utils/addressMap'
 
 const V6 = ['2001:db8:10::/64', '2001:db8::/32', '::/0', '2001:db8:10::20/128', '2001:db8::/24']
@@ -30,5 +30,16 @@ describe('compareSubnets', () => {
   it('orders IPv4 numerically, then IPv6 numerically, shorter prefixes first', () => {
     const sorted = ['::/0', '10.0.0.0/8', '10.0.0.0/16', '192.0.2.0/24', '2001:db8:9::/64', '2001:db8:10::/64', '2001:db8:10::/65', 'fd00::/8']
     expect([...sorted].reverse().sort(compareSubnets)).toEqual(['10.0.0.0/8', '10.0.0.0/16', '192.0.2.0/24', '::/0', '2001:db8:9::/64', '2001:db8:10::/64', '2001:db8:10::/65', 'fd00::/8'])
+  })
+})
+
+describe('compareAddresses', () => {
+  it('keeps the IPv4 order', () => {
+    const ips = ['192.0.2.10', '10.0.0.1', '192.0.2.9', '172.16.0.1', '192.0.2.100']
+    expect([...ips].sort(compareAddresses)).toEqual([...ips].sort((a, b) => ipToLong(a) - ipToLong(b)))
+  })
+  it('puts IPv6 after IPv4, numerically', () => {
+    const sorted = ['10.0.0.1', '192.0.2.10', '::', '::1', '2001:db8:10::9', '2001:db8:10::10', '2001:db8:10::a00', '2001:db8:10:0:1::', 'fd00::1']
+    expect([...sorted].reverse().sort(compareAddresses)).toEqual(sorted)
   })
 })
