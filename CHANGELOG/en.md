@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- IPv6 IPAM pilot specification, acceptance criteria, and initial regression tests. Planning and test preparation only; no application changes.
 - Project-local GitHub Spec Kit v1.5.0 (OpenCode commands, constitution, templates) and a manual `/ralph.review` command; workflow in `.ai/SPEC_KIT_WORKFLOW.md`. Process only; no app change.
 - Root `TODO.md`: a short central checklist of the open queue (port miniature in Switch Overview; three reported iPhone UI defects awaiting reproduction and fix), with links to the long-term strategy. Documentation only; no app change.
 
