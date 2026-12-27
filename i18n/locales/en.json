@@ -602,6 +602,12 @@
         "deleted": "IP range deleted successfully"
       }
     },
+    "addressMap": {
+      "label": "Address map",
+      "viewMap": "Address map",
+      "viewList": "List",
+      "block": "Address block"
+    },
     "unified": {
       "title": "IP Overview",
       "addIp": "IP Address",

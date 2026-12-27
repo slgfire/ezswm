@@ -602,6 +602,12 @@
         "deleted": "IP-Bereich erfolgreich gelöscht"
       }
     },
+    "addressMap": {
+      "label": "Adress-Karte",
+      "viewMap": "Adress-Karte",
+      "viewList": "Liste",
+      "block": "Adressblock"
+    },
     "unified": {
       "title": "IP-Übersicht",
       "addIp": "IP-Adresse",

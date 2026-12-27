@@ -5,8 +5,8 @@ import { findFreeIPs } from '../../../utils/ipv4'
 import { freeIpQuerySchema } from '../../../validators/networkSchemas'
 
 /**
- * First free usable addresses of a network (plan A4). Reserved = allocations and
- * every IpRange type. The result is advisory: another writer may take an address
+ * First free usable addresses of a network (plan A4). Reserved = the gateway,
+ * allocations and every IpRange type. The result is advisory: another writer may take an address
  * before it is allocated.
  */
 export default defineEventHandler(async (event) => {
@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
 
   const freeIps = findFreeIPs(
     network.subnet,
-    allocations.map(allocation => allocation.ip_address),
+    [...allocations.map(allocation => allocation.ip_address), ...(network.gateway ? [network.gateway] : [])],
     ranges.map(range => ({ start_ip: range.start_ip, end_ip: range.end_ip })),
     parsed.data.count
   )

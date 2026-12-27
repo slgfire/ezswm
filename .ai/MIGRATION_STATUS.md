@@ -2,6 +2,16 @@
 
 ## Latest Stage
 
+### Subnet address map and next free IP (v0.49.0, 2026-12-27)
+
+`NetworkAddressMap.vue` renders one /24 block at a time from the pure helpers in
+`app/utils/addressMap.ts`; the list stays the default view. Subnets of /16 and
+larger have no map. One shared tooltip serves all tiles. The add panel suggests
+the next free address: static ranges first, then outside all ranges. The
+`free-ips` endpoint now skips the gateway, but still skips every range type,
+including static, so it can answer differently from the add panel. No database
+change.
+
 ### Nuxt 4.7, Vitest 5 and Mermaid 12 (v0.48.2, 2026-12-22)
 
 Replaces Dependabot PRs #365, #380 and #381. Nuxt 4.7 no longer fetches its app

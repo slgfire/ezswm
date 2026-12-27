@@ -45,13 +45,49 @@
       <div>
         <div class="mb-3 flex items-center justify-between">
           <h2 class="text-base font-semibold text-default">{{ $t('networks.unified.title') }}</h2>
-          <UButton v-if="canEditInfrastructure" icon="i-heroicons-plus" size="sm" @click="openAddPanel()">
-            {{ $t('common.add') }}
-          </UButton>
+          <div class="flex items-center gap-2">
+            <div v-if="mapSupported" class="flex items-center rounded-md border border-default p-0.5" role="group" :aria-label="`${$t('networks.addressMap.viewMap')} / ${$t('networks.addressMap.viewList')}`">
+              <UTooltip :text="$t('networks.addressMap.viewMap')">
+                <UButton
+                  icon="i-heroicons-squares-2x2"
+                  size="xs"
+                  :variant="showMap ? 'solid' : 'ghost'"
+                  :aria-label="$t('networks.addressMap.viewMap')"
+                  :aria-pressed="showMap"
+                  @click="void (viewMode = 'map')"
+                />
+              </UTooltip>
+              <UTooltip :text="$t('networks.addressMap.viewList')">
+                <UButton
+                  icon="i-heroicons-bars-3"
+                  size="xs"
+                  :variant="showMap ? 'ghost' : 'solid'"
+                  :aria-label="$t('networks.addressMap.viewList')"
+                  :aria-pressed="!showMap"
+                  @click="void (viewMode = 'list')"
+                />
+              </UTooltip>
+            </div>
+            <UButton v-if="canEditInfrastructure" icon="i-heroicons-plus" size="sm" @click="openAddPanel()">
+              {{ $t('common.add') }}
+            </UButton>
+          </div>
         </div>
 
+        <NetworkAddressMap
+          v-if="showMap"
+          :subnet="network.subnet"
+          :gateway="network.gateway"
+          :allocations="allocations"
+          :ranges="ranges"
+          :can-edit="canEditInfrastructure"
+          :device-type-label="deviceTypeDisplay"
+          @select-allocation="openEditAlloc"
+          @select-free="openAddIp"
+        />
+
         <!-- Unified list -->
-        <div class="divide-y divide-default overflow-hidden rounded-lg border border-default bg-default">
+        <div v-else class="divide-y divide-default overflow-hidden rounded-lg border border-default bg-default">
           <div
             v-for="row in unifiedList"
             :key="row.key"
@@ -469,6 +505,11 @@ const isPointToPoint = computed(() => subnetInfo.value.prefix === 31)
 const isHostRoute = computed(() => subnetInfo.value.prefix === 32)
 const isSpecialNet = computed(() => isPointToPoint.value || isHostRoute.value)
 
+// The list stays the default; subnets too large for a map only have the list
+const viewMode = ref<'map' | 'list'>('list')
+const mapSupported = computed(() => supportsAddressMap(network.value?.subnet ?? ''))
+const showMap = computed(() => mapSupported.value && viewMode.value === 'map')
+
 // Unified list computed
 interface UnifiedRow {
   key: string
@@ -558,14 +599,20 @@ function onRowClick(row: UnifiedRow) {
   if (row.kind === 'range') openRangeEdit(row.data as IPRange)
 }
 
-function openAddPanel() {
+/** Opens the add panel, prefilled with the given address or the next free one. */
+function openAddPanel(ip?: string) {
   if (!authResolved.value || !canEditInfrastructure.value) return
   editAllocTarget.value = null
   addPanelError.value = ''
-  allocForm.value = { ip_address: '', hostname: '', mac_address: '', device_type: '', description: '', status: 'active' }
+  allocForm.value = { ip_address: ip ?? suggestFreeIp(network.value?.subnet ?? '', network.value?.gateway, allocations.value, ranges.value), hostname: '', mac_address: '', device_type: '', description: '', status: 'active' }
   rangeForm.value = { start_ip: '', end_ip: '', type: 'static' as RangeType, description: '' }
   showAddPanel.value = true
   snapshotAdd()
+}
+
+function openAddIp(ip: string) {
+  addPanelMode.value = 'ip'
+  openAddPanel(ip)
 }
 
 function countAllocsInRange(range: IPRange): number {
