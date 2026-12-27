@@ -20,7 +20,7 @@
 
 ### Fixed
 - `GET /api/networks/:id/free-ips` and the MCP tool `find_free_ip` no longer return the subnet's gateway as a free address.
-- Browser test for a failed SSO status request waits for the response before closing the page.
+- Browser tests of the login page wait until the page is interactive and, for a failed SSO status request, for the response.
 
 ## [0.48.2] — 2026-12-22
 

@@ -57,6 +57,8 @@ async function openLogin(browser: Browser, baseURL: string | undefined, o: { lan
   await page.route('**/api/auth/oidc/status', route => json(route, o.status, o.statusCode ?? 200))
   await page.goto(`/login${o.query ?? ''}`)
   await expect(page.locator('input[autocomplete="username"]')).toBeVisible()
+  // The server-rendered form is visible before hydration; input and Enter would be lost until then.
+  await page.waitForFunction(() => (window as unknown as { useNuxtApp?: () => { isHydrating: boolean } }).useNuxtApp?.().isHydrating === false)
   return { ctx, page, seen, expected }
 }
 
