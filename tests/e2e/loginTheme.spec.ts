@@ -300,11 +300,12 @@ test.describe('Login theme consistency (mocked public status, local UI only)', (
 
   test('status 500 keeps the local form with normal tokens and no SSO link (en, dark, desktop)', async ({ browser, baseURL }) => {
     const { ctx, page, seen, expected } = await openLogin(browser, baseURL, { lang: 'en', vp: 'desktop', status: { error: 'x' }, statusCode: 500, allow: { status: 500, path: '/api/auth/oidc/status' } })
+    // The form is visible before the status request finishes; without this wait the page may close first.
+    await expect.poll(() => expected.length, { message: 'the deliberate 500 was observed' }).toBeGreaterThanOrEqual(1)
     await expect(page.locator(SSO_HREF)).toHaveCount(0)
     expectTokens(await snapshot(page), 'dark', false)
     await ctx.close()
     expect(seen, 'unexpected browser console/page errors').toEqual([])
-    expect(expected.length, 'the deliberate 500 was observed').toBeGreaterThanOrEqual(1)
   })
 
   test('SSO disabled: local-only card keeps the normal tokens (en, dark, desktop)', async ({ browser, baseURL }) => {

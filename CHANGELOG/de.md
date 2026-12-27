@@ -20,6 +20,7 @@
 
 ### Behoben
 - `GET /api/networks/:id/free-ips` und das MCP-Werkzeug `find_free_ip` geben das Gateway des Subnetzes nicht mehr als freie Adresse aus.
+- Der Browsertest für eine fehlgeschlagene SSO-Statusabfrage wartet auf die Antwort, bevor er die Seite schließt.
 
 ## [0.48.2] — 2026-12-22
 
