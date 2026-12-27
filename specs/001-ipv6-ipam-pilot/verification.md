@@ -116,7 +116,20 @@ Added `tests/ipv6IsolationV4.test.ts`: compare equivalent IPv4 fixtures with and
 
 2026-12-18, `rtk pnpm test tests/ipv6IsolationV4.test.ts` under `openchamber-heavy` ticket `2abc93d8-08eb-4cd0-92fa-026c2184db0a`: exit 1, two passed and four expected assertion failures. The helper reported a synthetic IPv6-marked row as an IPv4 duplicate; allocation moves included `::/0` and changed the no-match outcome from 400 to 409; switch sync found two matches and skipped IPv4 marker creation; dashboard counts included the added rows as expected but utilization incorrectly included `::/0`. The switch case stopped at the first failing assertion, so IPv6 marker preservation is not established by this run. Green validation follows T009/T011–T014 at T015. No app, migration, T008, or full-suite changes.
 
-## Planned, not run (pilot feature checks; baseline T001/T002 and expected-red T005–T007 are recorded above)
+### T008–T015: foundation (completed 2026-12-27)
+
+Approved by the user as one block; worked in ID order. Run in a cloud container without
+`rtk` and `openchamber-heavy`, so the commands ran without that prefix and gate.
+
+- T007 follow-up (I2): the dashboard test passes a synthetic JWT context, as the existing dashboard tests do.
+- T008: `server/utils/ipv6.ts`. `looksLikeIpv6` fixtures were added to `tests/ipv6.test.ts`.
+- T009: the migration name still sorts last. SQLite accepts the `CHECK` on `ADD COLUMN`.
+- T014: needs the family on listed networks, so `networkRepository` already emits `address_family: 6` for IPv6 rows (planned in T022). `counts.addresses` sums IPv4 networks only; network and allocation counts include IPv6.
+- T015 focused run: `vitest run tests/ipv6 tests/scopedNetworkStorage.test.ts tests/scopedNetworkRepositories.test.ts tests/dashboardStatsUtilizationExclusions.test.ts`: 6 files, 111 tests passed.
+- Extra, not the T075 gate: `pnpm lint` and `pnpm typecheck` passed; full `pnpm test`: 104 files, 1513 passed, 1 skipped.
+- Not run: build, e2e, Compose, manual checks. No IPv6 network can be created through the app yet.
+
+## Planned, not run (pilot feature checks; T001–T015 are recorded above)
 
 | Check | Reference | Why not run |
 |-------|-----------|-------------|

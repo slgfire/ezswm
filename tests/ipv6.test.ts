@@ -1,4 +1,4 @@
-import { parseIpv6Address, parseIpv6Prefix, isIpv6InPrefix } from '../server/utils/ipv6'
+import { parseIpv6Address, parseIpv6Prefix, isIpv6InPrefix, looksLikeIpv6 } from '../server/utils/ipv6'
 
 function codeOf(fn: () => unknown): unknown {
   try {
@@ -155,5 +155,15 @@ describe('isIpv6InPrefix', () => {
 
   it('accepts non-canonical spellings', () => {
     expect(isIpv6InPrefix('2001:0DB8:0:0:0:0:0:1', '2001:DB8::/32')).toBe(true)
+  })
+})
+
+describe('looksLikeIpv6 (recognition, not validity)', () => {
+  it.each(['::', '2001:db8::/32', '2001:DB8::1/999', 'fe80::1%eth0/64', '::ffff:192.0.2.1'])('recognizes %s', (text) => {
+    expect(looksLikeIpv6(text)).toBe(true)
+  })
+
+  it.each(['', '10.0.0.0/24', '10.0.0.1:80/24', '[2001:db8::1]/64', 'nonsense', 'a:b'])('does not recognize %j', (text) => {
+    expect(looksLikeIpv6(text)).toBe(false)
   })
 })

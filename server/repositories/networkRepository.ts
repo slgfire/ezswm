@@ -13,6 +13,7 @@ interface NetworkRow {
   name: string
   vlan_id: string | null
   subnet: string
+  address_family?: number
   gateway: string | null
   dns_servers: string
   description: string | null
@@ -30,6 +31,7 @@ function rowToNetwork(row: NetworkRow): Network {
     name: row.name,
     vlan_id: row.vlan_id ?? undefined,
     subnet: row.subnet,
+    ...(row.address_family === 6 ? { address_family: 6 as const } : {}),
     gateway: row.gateway ?? undefined,
     dns_servers: JSON.parse(row.dns_servers) as string[],
     description: row.description ?? undefined,

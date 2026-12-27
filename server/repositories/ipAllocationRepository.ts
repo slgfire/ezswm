@@ -197,7 +197,7 @@ export const ipAllocationRepository = {
         if (!isIPInSubnet(nextIp, targetNetwork.subnet)) {
           if (!data.network_id) {
             const candidates = await prisma.network.findMany({
-              where: { site_id: currentNetwork.site_id }
+              where: { site_id: currentNetwork.site_id, address_family: 4 }
             })
             const matchingCandidates = candidates
               .filter(network => network.id !== currentNetwork.id && isUsableHostIP(nextIp, network.subnet))

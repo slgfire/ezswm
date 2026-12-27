@@ -1,6 +1,6 @@
 # Data Model: IPv6 IPAM Pilot
 
-Planned design (nothing applied yet). Decisions and alternatives: `research.md`.
+Planned design; the network column, triggers and family guards are applied (T008-T015). Decisions and alternatives: `research.md`.
 
 ## Network (changed)
 
@@ -16,8 +16,7 @@ Migration (new, additive; the name sorts after `20261024120000_scoped_network_un
 which is not edited):
 
 1. `ALTER TABLE "Network" ADD COLUMN "address_family" INTEGER NOT NULL DEFAULT 4`
-   (`CHECK (address_family IN (4, 6))` if SQLite accepts it on ADD COLUMN; otherwise
-   enforced by triggers/validators and documented).
+   with `CHECK (address_family IN (4, 6))`; SQLite accepts it on ADD COLUMN (verified in T009).
 2. Update `prisma/schema.prisma` (`address_family Int @default(4)`).
 3. Triggers (IPv6 only), same abort token as IPv4:
    - `Network_v6_subnet_conflict_insert` BEFORE INSERT WHEN `NEW.address_family = 6`:

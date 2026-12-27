@@ -18,13 +18,15 @@ function report(kind: string, found: string[]): string | null {
 
 /**
  * Networks must be unique per (site, VLAN-or-untagged scope, canonical CIDR).
- * Mirrors the NETWORK_SUBNET_CONFLICT DB trigger. Rows with an invalid subnet are ignored.
+ * Mirrors the IPv4 NETWORK_SUBNET_CONFLICT DB trigger. IPv6 networks and rows with an
+ * invalid subnet are ignored.
  * Returns a bounded error message, or null when no conflict exists.
  */
 export function findNetworkConflict(rows: Row[]): string | null {
   const seen = new Map<string, Row>()
   const found: string[] = []
   for (const r of rows) {
+    if (r.address_family === 6) continue
     if (typeof r.subnet !== 'string' || !isValidCIDR(r.subnet)) continue
     const key = [r.site_id ?? '', r.vlan_id ?? '', canonicalizeCIDR(r.subnet)].join('\u0000')
     const prev = seen.get(key)

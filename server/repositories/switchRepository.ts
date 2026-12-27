@@ -380,9 +380,9 @@ async function syncManagementIpAllocation(
 ): Promise<void> {
   try {
     // Networks may overlap or repeat across VLANs, so the new target is only used when
-    // exactly one network of the switch's site contains the IP; otherwise skip.
+    // exactly one IPv4 network of the switch's site contains the IP; otherwise skip.
     const uniqueSiteNetwork = async (siteId: string, ip: string) => {
-      const nets = (await tx.network.findMany({ where: { site_id: siteId }, select: { id: true, subnet: true } }))
+      const nets = (await tx.network.findMany({ where: { site_id: siteId, address_family: 4 }, select: { id: true, subnet: true } }))
         .filter(n => isIPInSubnet(ip, n.subnet))
       if (nets.length !== 1) {
         if (nets.length > 1) console.warn(`[ezSWM] syncManagementIpAllocation(${switchId}): ${ip} matches ${nets.length} networks in site, skipped`)
@@ -399,7 +399,7 @@ async function syncManagementIpAllocation(
         where: {
           ip_address: oldIp,
           description: `Management IP for switch: ${scope.oldName ?? switchName}`,
-          network: { site_id: oldSiteId }
+          network: { site_id: oldSiteId, address_family: 4 }
         }
       })
     }
