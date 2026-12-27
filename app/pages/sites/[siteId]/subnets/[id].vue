@@ -690,7 +690,7 @@ async function onSave() {
   saving.value = true
   try {
     const dnsServers = editDnsInput.value ? editDnsInput.value.split(',').map((s: string) => s.trim()).filter(Boolean) : []
-    await updateNetwork(networkId, {
+    const updated = await updateNetwork(networkId, {
       name: editForm.value.name.trim(),
       description: editForm.value.description.trim() || undefined,
       // The server refuses these fields on an IPv6 network, even unchanged.
@@ -705,6 +705,11 @@ async function onSave() {
     if (generation !== permissionGeneration || !canEditInfrastructure.value || network.value?.id !== targetId || !editing.value) return
     toast.add({ title: t('networks.messages.updated'), color: 'success' })
     editing.value = false
+    // A rename changes the slug this page was opened with.
+    if (networkId !== targetId && updated.slug && updated.slug !== networkId) {
+      await navigateTo(`/sites/${siteId.value}/subnets/${updated.slug}`, { replace: true })
+      return
+    }
     await loadNetwork(generation, targetId)
   } catch (err: unknown) {
     const access = await handleInfrastructureForbidden(err)

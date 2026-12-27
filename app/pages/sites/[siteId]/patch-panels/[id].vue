@@ -397,13 +397,18 @@ async function onSaveEdit() {
   const targetId = panel.value.id
   savingEdit.value = true
   try {
-    await updatePanel(panelId, {
+    const updated = await updatePanel(panelId, {
       name: editForm.value.name.trim(),
       description: editForm.value.description.trim() || null
     }, siteId.value)
     if (generation !== permissionGeneration || !canEditInfrastructure.value || !editing.value || panel.value?.id !== targetId) return
     toast.add({ title: t('patchPanels.messages.updated'), color: 'success' })
     editing.value = false
+    // A rename changes the slug this page was opened with.
+    if (panelId !== targetId && updated.slug && updated.slug !== panelId) {
+      await navigateTo(`/sites/${siteId.value}/patch-panels/${updated.slug}`, { replace: true })
+      return
+    }
     await fetchPanel()
   } catch (err: unknown) {
     const access = await handleInfrastructureForbidden(err)

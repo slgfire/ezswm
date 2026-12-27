@@ -121,7 +121,8 @@
             </UFormField>
           </div>
           <div class="mt-4 flex items-center gap-3">
-            <UButton type="submit" :loading="saving" icon="i-heroicons-check">
+            <!-- mousedown.prevent: the blur would remove a field error and move the button before the click lands -->
+            <UButton type="submit" :loading="saving" icon="i-heroicons-check" @mousedown.prevent>
               {{ $t('common.save') }}
             </UButton>
             <UButton variant="ghost" color="neutral" @click="void (editing = false)">

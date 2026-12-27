@@ -40,7 +40,8 @@
         <UButton variant="ghost" color="neutral" to="/sites">
           {{ $t('common.cancel') }}
         </UButton>
-        <UButton type="submit" :loading="submitting" icon="i-heroicons-check">
+        <!-- mousedown.prevent: the blur would remove a field error and move the button before the click lands -->
+        <UButton type="submit" :loading="submitting" icon="i-heroicons-check" @mousedown.prevent>
           {{ $t('common.save') }}
         </UButton>
       </div>

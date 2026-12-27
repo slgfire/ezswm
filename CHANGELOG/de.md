@@ -18,6 +18,12 @@
 - IPv6-Subnetze: anlegen, auflisten, öffnen, umbenennen und löschen, allein oder neben einem IPv4-Subnetz im selben VLAN, und einzelne IPv6-Adressen von Hand eintragen. Abgelehnte Eingaben nennen den Grund. Nicht enthalten: Gateway und DNS-Server, Bereiche, freie Adressen, Auslastung, Adress-Karte und Rückgängigmachen für IPv6. Vorhandene IPv4-Daten bleiben unverändert.
 - Ein vollständiges Backup enthält IPv6 und nutzt dann das Format `sqlite-v2`, das ältere Versionen nicht wiederherstellen können; ohne IPv6 bleibt es bei `sqlite-v1`. Exporte pro Entität bleiben auf IPv4 beschränkt und nennen die Zahl der ausgelassenen Einträge im Header `X-Export-Omitted-IPv6`. Für den Weg zurück zu einer älteren Version stelle eine Kopie von vor dem Upgrade wieder her.
 
+## [0.49.1] — 2026-12-27
+
+### Behoben
+- Formulare zum Anlegen von Standorten, Subnetzen, VLANs und Switches sowie das VLAN-Bearbeiten: Der erste Klick auf „Speichern“ direkt nach dem Korrigieren eines Fehlers geht nicht mehr verloren.
+- Das Umbenennen eines Subnetzes oder Patchpanels, das über seine namensbasierte Adresse geöffnet wurde, endet nicht mehr mit „Nicht gefunden“; die Seite wechselt zur neuen Adresse.
+
 ## [0.49.0] — 2026-12-27
 
 ### Hinzugefügt
