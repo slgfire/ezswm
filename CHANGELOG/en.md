@@ -1,7 +1,6 @@
 ## [Unreleased]
 
 ### Added
-- IPv6 IPAM pilot specification, acceptance criteria, and initial regression tests. Preparation so far: parsing and normalization, a database migration for the address family, and guards that keep IPv4 calculations unchanged. IPv6 networks can be created, listed, opened, renamed and deleted, and individual addresses can be entered by hand. A full backup includes IPv6 and then uses the format `sqlite-v2`, which older versions cannot restore; the exports per entity stay IPv4 only.
 - Project-local GitHub Spec Kit v1.5.0 (OpenCode commands, constitution, templates) and a manual `/ralph.review` command; workflow in `.ai/SPEC_KIT_WORKFLOW.md`. Process only; no app change.
 - Root `TODO.md`: a short central checklist of the open queue (port miniature in Switch Overview; three reported iPhone UI defects awaiting reproduction and fix), with links to the long-term strategy. Documentation only; no app change.
 
@@ -12,6 +11,12 @@
 ### Fixed
 - Synchronize the browser tests with sidebar image loading, completed OIDC form saves, persisted language selection, and fixture cleanup.
 - MCP image publish workflow: the GHCR tag check now treats the exact Buildx "`<image>:<version>`: not found" error (and the classic manifest-unknown messages for that exact image) as a missing tag, so a new version can be pushed. Existing tags are still skipped; authentication, network and any other or mixed errors still fail the run. A successful login does not prove package write permission.
+
+## [0.50.0] — 2026-12-27
+
+### Added
+- IPv6 subnets: create, list, open, rename and delete them, alone or next to an IPv4 subnet in the same VLAN, and enter individual IPv6 addresses by hand. Rejected input names its reason. Not included: gateway and DNS servers, ranges, free addresses, utilization, address map and undo for IPv6. Existing IPv4 data is unchanged.
+- A full backup includes IPv6 and then uses the format `sqlite-v2`, which older versions cannot restore; without IPv6 it stays `sqlite-v1`. Exports per entity stay IPv4 only and name the number of omitted records in the header `X-Export-Omitted-IPv6`. To go back to an older version, restore a copy made before the upgrade.
 
 ## [0.49.0] — 2026-12-27
 

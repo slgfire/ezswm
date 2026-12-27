@@ -624,6 +624,14 @@ ezSWM behandelt IPv4-Sondersubnetze gemäß ihren RFCs:
 
 Der Subnetz-Rechner verwendet dieselben Labels und Badges.
 
+### IPv6-Subnetze
+
+Trage im Feld Subnetz ein IPv6-Präfix wie `2001:db8:10::/64` ein, um ein IPv6-Subnetz anzulegen. Ein IPv4- und ein IPv6-Subnetz können sich ein VLAN teilen. ezSWM speichert Präfixe und Adressen in der Kurzform; aus `2001:DB8:10:0::5/64` wird `2001:db8:10::/64`.
+
+Jede Adresse trägst du von Hand ein, auf der Subnetz-Seite oder unter **IP-Adressen**, nachdem du das IPv6-Subnetz gewählt hast. Hostname, Gerätetyp, Status, MAC-Adresse und Beschreibung lassen sich später ändern. Präfix und VLAN eines Subnetzes sowie Adresse und Subnetz eines Eintrags nicht: Lösche den Eintrag und lege ihn neu an.
+
+Für IPv6 nicht verfügbar: Gateway und DNS-Server, IP-Bereiche, Vorschläge für freie Adressen, Auslastung, Adress-Karte, Subnetz-Rechner, die Verknüpfung einer Adresse mit einem Switch-Port und das Rückgängigmachen über das Aktivitätsprotokoll. Das Dashboard zählt IPv6-Subnetze und -Adressen mit, lässt sie aber bei der Auslastung weg.
+
 ### Auslastungsverfolgung
 
 Der Auslastungsbalken oben auf der Subnetz-Detailseite visualisiert die Adressraum-Nutzung. Die Legende zeigt Zugewiesene, DHCP, Reservierte und Freie Anzahlen.
@@ -681,7 +689,9 @@ Dies ist ein rein clientseitiges Werkzeug — es werden keine Daten gespeichert.
 
 ![Datenverwaltung](/images/screenshot-data-management.png)
 
-Jeder Entitätstyp (Switches, VLANs, Subnetze, IP-Zuweisungen, IP-Bereiche, Layout-Templates) kann einzeln als JSON oder CSV exportiert werden. Der Tab **Backup & Restore** liefert zusätzlich einen einzelnen JSON-Dump aller Tabellen, markiert mit `schema: "sqlite-v1"`.
+Jeder Entitätstyp (Switches, VLANs, Subnetze, IP-Zuweisungen, IP-Bereiche, Layout-Templates) kann einzeln als JSON oder CSV exportiert werden. Der Tab **Backup & Restore** liefert zusätzlich einen einzelnen JSON-Dump aller Tabellen, markiert mit `schema: "sqlite-v1"`, oder `"sqlite-v2"`, sobald es IPv6-Subnetze gibt.
+
+Die API-Exporte pro Entität (`/api/export/:entity`) enthalten nur IPv4 und nennen die Zahl der ausgelassenen IPv6-Einträge im Header `X-Export-Omitted-IPv6`. Die vollständige Kopie mit IPv6 ist das Voll-Backup. IPv6-Zeilen lassen sich nicht über **Import** einlesen.
 
 ### Import und vollständige Wiederherstellung
 
@@ -691,7 +701,7 @@ Für eine vollständige Wiederherstellung verwende **Backup & Restore** mit eine
 
 ### Backup-Format
 
-Backups sind JSON-Dumps der zugrundeliegenden SQLite-Tabellen, ein Array pro Entity, mit einem `schema: "sqlite-v1"`-Marker am Anfang. JSON-Spalten (Tags, `configured_vlans`, `tagged_vlans` auf Ports, Template-`units`, Activity-`changes`/`previous_state`) bleiben als JSON-Strings — der Restore-Pfad parsed sie beim Wiedereinspielen.
+Backups sind JSON-Dumps der zugrundeliegenden SQLite-Tabellen, ein Array pro Entity, mit einem `schema`-Marker am Anfang: `"sqlite-v1"`, oder `"sqlite-v2"`, sobald es mindestens ein IPv6-Subnetz gibt. Versionen vor 0.50.0 können `sqlite-v2` nicht wiederherstellen. JSON-Spalten (Tags, `configured_vlans`, `tagged_vlans` auf Ports, Template-`units`, Activity-`changes`/`previous_state`) bleiben als JSON-Strings — der Restore-Pfad parsed sie beim Wiedereinspielen.
 
 Das Administrator-Voll-Backup enthält Patch-Panel-Daten (`patchPanels`, `patchPanelSockets`, `patchPanelTokens`). Es enthält Passwort-Hashes und – sofern konfiguriert – das OIDC-Client-Secret in verschlüsselter Form; bewahre die Datei deshalb vertraulich auf. Klartext-OIDC-Client-Secret, OIDC-Verschlüsselungsschlüssel und offene Login-Transaktionen sind nicht enthalten. Die öffentlichen Patch-Panel-Tokenwerte sind nutzbare Zugriffsberechtigungen; veröffentliche die Datei niemals. Einzelne CSV-/JSON-Exporte unter **Export** enthalten nur ausgewählte Entitätstypen und sind keine Voll-Backups für die vollständige Wiederherstellung.
 
@@ -836,3 +846,5 @@ Mit 0.21.0 ist der Storage von flachen JSON-Files auf eingebettetes SQLite umges
 Beim Containerstart prüft ezSWM vor Schema-Migrationen den Marker `/app/data/.version` gegen die aktuelle App-Version. Wenn die vorhandene `/app/data/db.sqlite` zu einer anderen Version gehört (oder der Marker fehlt), erstellt ezSWM automatisch ein Backup unter `/app/data/backups/` und behält die neuesten 5 Backups.
 
 Jedes Backup enthält `db.sqlite` und – falls vorhanden – `db.sqlite-wal` / `db.sqlite-shm`. Wenn das Backup fehlschlägt, werden Migrationen nicht ausgeführt. Der Versionsmarker wird erst nach erfolgreich abgeschlossenen Migrationen aktualisiert.
+
+**Zurück zu einer Version vor 0.50.0:** Stoppe ezSWM und stelle die Kopie des Datenverzeichnisses oder das Backup wieder her, das **vor** dem Upgrade entstanden ist. Starte nie eine ältere Version mit einer Datenbank, die eine neuere bereits migriert hat. Eine ältere Version lehnt ein `sqlite-v2`-Backup ab.

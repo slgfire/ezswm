@@ -210,7 +210,25 @@ The UI calls this entity **Subnets**. API paths stay `/api/networks` for compati
 | PUT | `/api/networks/:id` | Update subnet |
 | DELETE | `/api/networks/:id` | Delete subnet |
 | GET | `/api/networks/:id/references` | Get dependency references |
-| GET | `/api/networks/:id/utilization` | Subnet utilization summary |
+| GET | `/api/networks/:id/utilization` | Subnet utilization summary (IPv4 only) |
+
+#### IPv6 subnets
+
+`subnet` also accepts an IPv6 prefix. The response of an IPv6 subnet then contains `address_family: 6`; IPv4 subnets have no such field. Send IPv6 addresses to the allocation endpoints as `ip_address`. Prefixes and addresses are returned in their canonical short form.
+
+- A `PUT` must leave out `subnet`, `site_id`, `vlan_id`, `gateway` and `dns_servers` for a subnet, and `ip_address` and `network_id` for an allocation, even if unchanged.
+- Ranges, `free-ips` and `utilization` return `400`.
+- Rejected requests carry `data.code`:
+
+| Code | Status | Meaning |
+|------|--------|---------|
+| `IPV6_INVALID_PREFIX` | 400 | Not a valid IPv6 prefix |
+| `IPV6_INVALID_ADDRESS` | 400 | Not a valid IPv6 address |
+| `ADDRESS_OUTSIDE_NETWORK` | 400 | The address is outside the subnet |
+| `ADDRESS_FAMILY_MISMATCH` | 400 | IPv4 address in an IPv6 subnet or the reverse |
+| `IPV6_NOT_SUPPORTED` | 400 | Not available for IPv6, or a field that cannot be changed |
+| `NETWORK_SUBNET_CONFLICT` | 409 | The prefix exists in the same site and VLAN |
+| `IP_ALLOCATION_CONFLICT` | 409 | The address exists in the subnet |
 
 ### IP allocations
 
@@ -290,18 +308,22 @@ Both endpoints depend on internet access to GitHub and can return `503` when una
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/backup/export` | Full DB JSON backup (`schema: "sqlite-v1"`) |
+| GET | `/api/backup/export` | Full DB JSON backup (`schema: "sqlite-v1"`, or `"sqlite-v2"` with IPv6 subnets) |
 | POST | `/api/backup/import` | Full DB restore from backup payload |
-| GET | `/api/data/export` | Alias of backup export |
+| GET | `/api/data/export` | Inventory export without users, patch panels and SSO settings; not a full backup |
 | POST | `/api/data/import` | Legacy per-entity import endpoint (`{ type, data[] }`) |
 | GET | `/api/data/template` | CSV header template for legacy data import |
 | GET | `/api/export/:entity` | Export one entity table (`switches|vlans|networks|allocations|templates`) as JSON/CSV |
-| POST | `/api/import/:entity` | Per-entity bulk import (`switches|vlans|networks|allocations|ranges|templates`) |
+| POST | `/api/import/:entity` | Per-entity bulk import (`switches|vlans|networks|allocations|ranges|templates`), IPv4 only |
 | GET | `/api/import/template/:entity` | JSON import template for supported entity |
+
+`/api/export/networks` and `/api/export/allocations` contain IPv4 records only. If IPv6 records were left out, the response has the header `X-Export-Omitted-IPv6: networks=<n>,allocations=<m>`. `/api/backup/export` is the complete copy including IPv6. An import with an IPv6 row returns `400` with `IPV6_NOT_SUPPORTED` and writes nothing.
 
 ### Current full-backup payload shape
 
-`/api/backup/export` and `/api/data/export` currently include:
+With at least one IPv6 subnet, `schema` is `"sqlite-v2"` and every row in `networks` has an `address_family` of `4` or `6`. `POST /api/backup/import` accepts both schemas and checks the families, prefixes and addresses before it changes anything. Versions before 0.50.0 reject `sqlite-v2`; to go back, restore a copy made before the upgrade.
+
+`/api/backup/export` currently includes:
 
 ```json
 {

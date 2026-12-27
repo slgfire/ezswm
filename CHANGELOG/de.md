@@ -1,7 +1,6 @@
 ## [Unreleased]
 
 ### Hinzugefügt
-- Spezifikation, Abnahmekriterien und erste Regressionstests für den IPv6-IPAM-Piloten. Bisher vorbereitet: Auswertung und Normalisierung, eine Datenbank-Migration für die Adressfamilie und Schutzprüfungen, die IPv4-Berechnungen unverändert lassen. IPv6-Netzwerke lassen sich anlegen, auflisten, öffnen, umbenennen und löschen, und einzelne Adressen lassen sich von Hand eintragen. Ein vollständiges Backup enthält IPv6 und nutzt dann das Format `sqlite-v2`, das ältere Versionen nicht wiederherstellen können; die Exporte pro Entität bleiben auf IPv4 beschränkt.
 - Projektlokales GitHub Spec Kit v1.5.0 (OpenCode-Befehle, Constitution, Vorlagen) und manueller Befehl `/ralph.review`; Ablauf in `.ai/SPEC_KIT_WORKFLOW.md`. Nur Prozess, keine App-Änderung.
 - Neue `TODO.md` im Projektroot: kurze zentrale Checkliste der offenen Aufgaben (Port-Miniatur in der Switch-Übersicht; drei gemeldete iPhone-UI-Fehler, deren Reproduktion und Behebung ausstehen) mit Links zur langfristigen Strategie. Nur Dokumentation, keine App-Änderung.
 
@@ -12,6 +11,12 @@
 ### Behoben
 - Browsertests warten auf das geladene Seitenleistenlogo, die Rückmeldung des OIDC-Formulars und die gespeicherte Sprache. Testdaten werden nach dem Verlassen der Testseite entfernt.
 - MCP-Image-Publish-Workflow: Die GHCR-Tag-Prüfung erkennt jetzt die exakte Buildx-Meldung „`<Image>:<Version>`: not found“ (sowie die klassischen „manifest unknown“-Meldungen für genau dieses Image) als fehlenden Tag, sodass eine neue Version gepusht werden kann. Vorhandene Tags werden weiterhin übersprungen; Authentifizierungs-, Netzwerk- und alle anderen oder gemischten Fehler lassen den Lauf weiterhin fehlschlagen. Ein erfolgreicher Login beweist keine Schreibberechtigung für das Paket.
+
+## [0.50.0] — 2026-12-27
+
+### Hinzugefügt
+- IPv6-Subnetze: anlegen, auflisten, öffnen, umbenennen und löschen, allein oder neben einem IPv4-Subnetz im selben VLAN, und einzelne IPv6-Adressen von Hand eintragen. Abgelehnte Eingaben nennen den Grund. Nicht enthalten: Gateway und DNS-Server, Bereiche, freie Adressen, Auslastung, Adress-Karte und Rückgängigmachen für IPv6. Vorhandene IPv4-Daten bleiben unverändert.
+- Ein vollständiges Backup enthält IPv6 und nutzt dann das Format `sqlite-v2`, das ältere Versionen nicht wiederherstellen können; ohne IPv6 bleibt es bei `sqlite-v1`. Exporte pro Entität bleiben auf IPv4 beschränkt und nennen die Zahl der ausgelassenen Einträge im Header `X-Export-Omitted-IPv6`. Für den Weg zurück zu einer älteren Version stelle eine Kopie von vor dem Upgrade wieder her.
 
 ## [0.49.0] — 2026-12-27
 

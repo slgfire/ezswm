@@ -210,7 +210,25 @@ In der UI heißt diese Entität **Subnetze**. Aus Kompatibilitätsgründen bleib
 | PUT | `/api/networks/:id` | Subnetz aktualisieren |
 | DELETE | `/api/networks/:id` | Subnetz löschen |
 | GET | `/api/networks/:id/references` | Abhängigkeits-Referenzen abrufen |
-| GET | `/api/networks/:id/utilization` | Subnetz-Auslastung abrufen |
+| GET | `/api/networks/:id/utilization` | Subnetz-Auslastung abrufen (nur IPv4) |
+
+#### IPv6-Subnetze
+
+`subnet` nimmt auch ein IPv6-Präfix an. Die Antwort eines IPv6-Subnetzes enthält dann `address_family: 6`; IPv4-Subnetze haben dieses Feld nicht. IPv6-Adressen gehen als `ip_address` an die Endpunkte für Zuweisungen. Präfixe und Adressen kommen in der kanonischen Kurzform zurück.
+
+- Ein `PUT` muss bei einem Subnetz `subnet`, `site_id`, `vlan_id`, `gateway` und `dns_servers` weglassen, bei einer Zuweisung `ip_address` und `network_id`, auch wenn sie unverändert sind.
+- Bereiche, `free-ips` und `utilization` antworten mit `400`.
+- Abgelehnte Anfragen enthalten `data.code`:
+
+| Code | Status | Bedeutung |
+|------|--------|-----------|
+| `IPV6_INVALID_PREFIX` | 400 | Kein gültiges IPv6-Präfix |
+| `IPV6_INVALID_ADDRESS` | 400 | Keine gültige IPv6-Adresse |
+| `ADDRESS_OUTSIDE_NETWORK` | 400 | Die Adresse liegt außerhalb des Subnetzes |
+| `ADDRESS_FAMILY_MISMATCH` | 400 | IPv4-Adresse in einem IPv6-Subnetz oder umgekehrt |
+| `IPV6_NOT_SUPPORTED` | 400 | Für IPv6 nicht verfügbar oder ein nicht änderbares Feld |
+| `NETWORK_SUBNET_CONFLICT` | 409 | Das Präfix gibt es am selben Standort und VLAN bereits |
+| `IP_ALLOCATION_CONFLICT` | 409 | Die Adresse gibt es im Subnetz bereits |
 
 ### IP-Zuweisungen
 
@@ -290,18 +308,22 @@ Beide Endpunkte benötigen Internetzugriff auf GitHub und können bei Ausfall `5
 
 | Methode | Endpunkt | Beschreibung |
 |---------|----------|--------------|
-| GET | `/api/backup/export` | Vollständiges DB-Backup als JSON (`schema: "sqlite-v1"`) |
+| GET | `/api/backup/export` | Vollständiges DB-Backup als JSON (`schema: "sqlite-v1"`, mit IPv6-Subnetzen `"sqlite-v2"`) |
 | POST | `/api/backup/import` | Vollständige DB-Wiederherstellung aus Backup-Payload |
-| GET | `/api/data/export` | Alias von Backup-Export |
+| GET | `/api/data/export` | Inventar-Export ohne Benutzer, Patch Panels und SSO-Einstellungen; kein Voll-Backup |
 | POST | `/api/data/import` | Legacy-Endpunkt für Entity-Import (`{ type, data[] }`) |
 | GET | `/api/data/template` | CSV-Header-Vorlage für Legacy-Import |
 | GET | `/api/export/:entity` | Eine Entity-Tabelle (`switches|vlans|networks|allocations|templates`) als JSON/CSV exportieren |
-| POST | `/api/import/:entity` | Per-Entity-Bulk-Import (`switches|vlans|networks|allocations|ranges|templates`) |
+| POST | `/api/import/:entity` | Per-Entity-Bulk-Import (`switches|vlans|networks|allocations|ranges|templates`), nur IPv4 |
 | GET | `/api/import/template/:entity` | JSON-Importvorlage für unterstützte Entity |
+
+`/api/export/networks` und `/api/export/allocations` enthalten nur IPv4-Einträge. Wurden IPv6-Einträge ausgelassen, hat die Antwort den Header `X-Export-Omitted-IPv6: networks=<n>,allocations=<m>`. Die vollständige Kopie mit IPv6 ist `/api/backup/export`. Ein Import mit einer IPv6-Zeile antwortet mit `400` und `IPV6_NOT_SUPPORTED` und schreibt nichts.
 
 ### Aktuelle Full-Backup-Payload
 
-`/api/backup/export` und `/api/data/export` enthalten aktuell:
+Mit mindestens einem IPv6-Subnetz ist `schema` `"sqlite-v2"`, und jede Zeile in `networks` hat eine `address_family` von `4` oder `6`. `POST /api/backup/import` nimmt beide Formate an und prüft Familien, Präfixe und Adressen, bevor es etwas ändert. Versionen vor 0.50.0 lehnen `sqlite-v2` ab; für den Rückweg stelle eine Kopie von vor dem Upgrade wieder her.
+
+`/api/backup/export` enthält aktuell:
 
 ```json
 {

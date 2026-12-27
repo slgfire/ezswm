@@ -2,6 +2,17 @@
 
 ## Latest Stage
 
+### IPv6 IPAM pilot (v0.50.0, 2026-12-27)
+
+IPv6 networks and manually entered IPv6 addresses. Spec, contracts and evidence:
+`specs/001-ipv6-ipam-pilot/`. Migration `Network.address_family` (default 4) plus
+uniqueness triggers for IPv6; existing rows are not rewritten. Parsing lives in
+`server/utils/ipv6.ts`; `address_family` is set by the server and never accepted
+from clients. Everything outside the manual routes refuses IPv6 (ranges, free
+addresses, utilization, undo, entity import, archive recovery, JSON migration).
+Backups with IPv6 use `sqlite-v2`, which older builds reject. Rollback: restore a
+copy made before the upgrade; never start an old build on migrated data.
+
 ### Subnet address map and next free IP (v0.49.0, 2026-12-27)
 
 `NetworkAddressMap.vue` renders one /24 block at a time from the pure helpers in

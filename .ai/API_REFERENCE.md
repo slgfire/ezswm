@@ -65,7 +65,13 @@ All endpoints require authentication via JWT cookie except `/api/health`, `/api/
 | PUT | `/api/networks/:id` | Update network by ID |
 | DELETE | `/api/networks/:id` | Delete network by ID |
 | GET | `/api/networks/:id/references` | Get objects referencing this network |
-| GET | `/api/networks/:id/utilization` | Get network IP utilization stats |
+| GET | `/api/networks/:id/utilization` | Get network IP utilization stats (IPv4 only) |
+
+IPv6 (since v0.50.0): `subnet` accepts an IPv6 prefix and `ip_address` an IPv6 address; IPv6 network
+objects carry `address_family: 6`, IPv4 objects no such field. Identity fields must be absent from an
+IPv6 `PUT`. Ranges, `free-ips` and `utilization` refuse IPv6. `data.code` values: `IPV6_INVALID_PREFIX`,
+`IPV6_INVALID_ADDRESS`, `ADDRESS_OUTSIDE_NETWORK`, `ADDRESS_FAMILY_MISMATCH`, `IPV6_NOT_SUPPORTED` (400),
+`NETWORK_SUBNET_CONFLICT`, `IP_ALLOCATION_CONFLICT` (409, code on IPv6 only).
 
 ## Network IP Allocations
 
@@ -132,13 +138,13 @@ All endpoints require authentication via JWT cookie except `/api/health`, `/api/
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/backup/export` | Export full backup as archive |
-| POST | `/api/backup/import` | Import full backup from archive |
-| GET | `/api/data/export` | Export all data as JSON |
+| GET | `/api/backup/export` | Export full backup as JSON (`sqlite-v1`; `sqlite-v2` with `address_family` per network once IPv6 networks exist) |
+| POST | `/api/backup/import` | Restore a full backup (`sqlite-v1` or `sqlite-v2`; families are checked before the wipe) |
+| GET | `/api/data/export` | Inventory export as JSON, same schema rule; not a full backup |
 | POST | `/api/data/import` | Import all data from JSON |
 | GET | `/api/data/template` | Download blank data template |
-| GET | `/api/export/:entity` | Export a single entity type as CSV |
-| POST | `/api/import/:entity` | Import a single entity type from CSV |
+| GET | `/api/export/:entity` | Export a single entity type as JSON or CSV, IPv4 only; `X-Export-Omitted-IPv6: networks=<n>,allocations=<m>` when IPv6 records were left out |
+| POST | `/api/import/:entity` | Import a single entity type; an IPv6 row refuses the whole request (`IPV6_NOT_SUPPORTED`) |
 | GET | `/api/import/template/:entity` | Download CSV template for entity |
 
 ## Activity
