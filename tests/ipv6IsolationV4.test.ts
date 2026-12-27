@@ -151,7 +151,7 @@ describe('IPv4 results with and without a same-site IPv6 ::/0 network', () => {
       await seedAlloc(a.id, '10.0.0.2')
       await seedAlloc(a.id, '10.0.0.3')
       if (hasV6) await seedAlloc(v6Id!, '2001:db8::5')
-      const s = await dashboardStats({ query: { site_id: siteId } } as never) as {
+      const s = await dashboardStats({ query: { site_id: siteId }, context: { auth: { userId: 'test-user', role: 'admin', authType: 'jwt' } } } as never) as {
         counts: { networks: number, allocations: number }
         networkUtilization: Array<{ name: string, subnet: string, total_hosts: number, allocated: number, percentage: number }>
         highUsageNetworks: Array<{ name: string }>
