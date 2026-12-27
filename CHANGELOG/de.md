@@ -12,6 +12,12 @@
 - Browsertests warten auf das geladene Seitenleistenlogo, die Rückmeldung des OIDC-Formulars und die gespeicherte Sprache. Testdaten werden nach dem Verlassen der Testseite entfernt.
 - MCP-Image-Publish-Workflow: Die GHCR-Tag-Prüfung erkennt jetzt die exakte Buildx-Meldung „`<Image>:<Version>`: not found“ (sowie die klassischen „manifest unknown“-Meldungen für genau dieses Image) als fehlenden Tag, sodass eine neue Version gepusht werden kann. Vorhandene Tags werden weiterhin übersprungen; Authentifizierungs-, Netzwerk- und alle anderen oder gemischten Fehler lassen den Lauf weiterhin fehlschlagen. Ein erfolgreicher Login beweist keine Schreibberechtigung für das Paket.
 
+## [0.49.1] — 2026-12-27
+
+### Behoben
+- Formulare zum Anlegen von Standorten, Subnetzen, VLANs und Switches sowie das VLAN-Bearbeiten: Der erste Klick auf „Speichern“ direkt nach dem Korrigieren eines Fehlers geht nicht mehr verloren.
+- Das Umbenennen eines Subnetzes oder Patchpanels, das über seine namensbasierte Adresse geöffnet wurde, endet nicht mehr mit „Nicht gefunden“; die Seite wechselt zur neuen Adresse.
+
 ## [0.49.0] — 2026-12-27
 
 ### Hinzugefügt
