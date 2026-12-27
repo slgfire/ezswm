@@ -335,7 +335,7 @@ test('local Admin and Viewer manage their own API tokens in English and German; 
     })
     await oidcPage.goto('/login')
     // Nuxt still reports isHydrating after the load event; filling earlier can be lost to hydration.
-    await oidcPage.waitForFunction(() => (window as unknown as { useNuxtApp: () => { isHydrating: boolean } }).useNuxtApp().isHydrating === false)
+    await oidcPage.waitForFunction(() => (window as unknown as { useNuxtApp?: () => { isHydrating: boolean } }).useNuxtApp?.().isHydrating === false)
     await oidcPage.getByLabel('Username').fill(oidcProfile.username)
     await oidcPage.getByLabel('Password').fill(PASSWORD)
     await oidcPage.getByRole('button', { name: 'Login', exact: true }).click()
