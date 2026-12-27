@@ -1,6 +1,6 @@
 # Data Model: IPv6 IPAM Pilot
 
-Planned design; the network column, triggers and family guards are applied (T008-T015), and network create, read and edit (T016-T030). Decisions and alternatives: `research.md`.
+Implemented (T008-T070) for version 0.50.0. Decisions and alternatives: `research.md`.
 
 ## Network (changed)
 
@@ -97,7 +97,7 @@ recognized but never valid for storage). Text with a colon that does not pass `i
 
 | Payload | Accepted | Rejected before any write |
 |---------|----------|---------------------------|
-| `sqlite-v2` network | `address_family` exactly `4` or `6`; family 6 only with a canonical valid IPv6 prefix; family 4 with non-IPv6 text (valid IPv4 CIDRs are canonicalized exactly as the shipped restore does today; genuine malformed IPv4 text is preserved as is) | `address_family` missing/other than 4 or 6; family 6 with invalid, non-canonical or non-IPv6 text; family 4 whose `subnet` is recognized as IPv6 (mislabeled) |
+| `sqlite-v2` network | `address_family` exactly `4` or `6`; family 6 only with a canonical valid IPv6 prefix, a site and VLAN that belong together, and no gateway or DNS servers; family 4 with non-IPv6 text (valid IPv4 CIDRs are canonicalized exactly as the shipped restore does today; genuine malformed IPv4 text is preserved as is) | `address_family` missing/other than 4 or 6; family 6 with invalid, non-canonical or non-IPv6 text, with a gateway or DNS servers, with an unknown site or a VLAN of another site; family 4 whose `subnet` is recognized as IPv6 (mislabeled) |
 | `sqlite-v2` allocation | under a family 6 parent: canonical IPv6 inside the parent; under a family 4 parent: non-IPv6 text | recognized IPv6 under a family 4 parent; IPv4/other text or outside address under a family 6 parent; `IpRange.network_id` of a family 6 network |
 | `sqlite-v1` / schema-less | rows stored as family 4; valid IPv4 CIDRs are canonicalized as shipped today, genuine malformed IPv4 text is left untouched | `address_family` other than 4 (e.g. 6) on any network; any `subnet` or `ip_address` recognized as IPv6 |
 

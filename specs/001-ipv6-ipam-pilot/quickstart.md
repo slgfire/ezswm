@@ -1,7 +1,7 @@
 # Quickstart: Verify the IPv6 IPAM Pilot
 
-**Status: PLANNED.** Runnable only after implementation. The pre-pilot baseline (T001/T002) and the expected-red parser test (T005) are recorded in `verification.md`; no pilot check below has been run;
-record results in `verification.md`, never claim green for unrun steps.
+**Status:** runnable. What was run, and what was not, is recorded in `verification.md`;
+never claim green for unrun steps.
 
 ## 0. Rules for every run
 
@@ -103,7 +103,7 @@ occupied or the generated mount, port and build paths do not match the scratch p
 
 ## 5. Manual acceptance on a stand (browser/operational observations, disposable DB)
 
-Logic, rejected inputs, duplicates and concurrency are planned to be proven by automated tests
+Logic, rejected inputs, duplicates and concurrency are proven by automated tests
 (`plan.md` Verification Matrix, owner: Vitest `tests/ipv6*.test.ts`). This section does **not**
 replay rejected, concurrent or duplicate fixtures; it records only what a browser or an
 operator must observe on a running stand. Numbering 1-13 is kept for task traceability.

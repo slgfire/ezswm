@@ -542,6 +542,7 @@
       "detailDescription": "Review the documented addresses of this IPv6 subnet.",
       "createHint": "IPv6 subnet: gateway and DNS servers are not recorded.",
       "editHint": "Prefix and VLAN of an IPv6 subnet cannot be changed.",
+      "chooseNetwork": "Choose the IPv6 subnet for this address.",
       "addressEditHint": "Address and subnet of an IPv6 entry cannot be changed.",
       "prefixFormat": "Must be a valid IPv6 prefix (e.g. 2001:db8:10::/64)",
       "errors": {

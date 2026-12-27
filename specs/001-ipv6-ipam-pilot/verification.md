@@ -209,7 +209,12 @@ Implementation notes and deviations:
 | `pnpm lint`, `pnpm typecheck` | exit 0 |
 | E2E `ipv6-pilot` against a production build | 8 passed |
 
-## Planned, not run (pilot feature checks; T001–T070 are recorded above)
+### T071–T074: documentation, version and drift check
+
+- **T071–T073:** user guides (en/de), API references (`docs/`, `.ai/`), migration status, changelogs and version 0.50.0.
+- **T074:** `data-model.md`, `contracts/api.md` and `quickstart.md` no longer describe the pilot as planned. Added what the code does beyond the plan: a `sqlite-v2` restore refuses an IPv6 network with a gateway, DNS servers, an unknown site or a foreign VLAN; the export header always carries both counts; the site-wide form asks for the IPv6 subnet when none is chosen. `spec.md` needed no change.
+
+## Planned, not run (pilot feature checks; T001–T074 are recorded above)
 
 | Check | Reference | Why not run |
 |-------|-----------|-------------|

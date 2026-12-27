@@ -542,6 +542,7 @@
       "detailDescription": "Prüfen Sie die dokumentierten Adressen dieses IPv6-Subnetzes.",
       "createHint": "IPv6-Subnetz: Gateway und DNS-Server werden nicht erfasst.",
       "editHint": "Präfix und VLAN eines IPv6-Subnetzes lassen sich nicht ändern.",
+      "chooseNetwork": "Wählen Sie das IPv6-Subnetz für diese Adresse.",
       "addressEditHint": "Adresse und Subnetz eines IPv6-Eintrags lassen sich nicht ändern.",
       "prefixFormat": "Muss ein gültiges IPv6-Präfix sein (z. B. 2001:db8:10::/64)",
       "errors": {

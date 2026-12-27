@@ -1,7 +1,7 @@
 # API Contract: IPv6 IPAM Pilot
 
-Planned contract; additive to `.ai/API_REFERENCE.md` and `docs/api`. Nothing implemented
-yet. Auth, roles and response envelopes are unchanged: `admin` writes, any
+Implemented for version 0.50.0; additive to `.ai/API_REFERENCE.md` and `docs/api`.
+Auth, roles and response envelopes are unchanged: `admin` writes, any
 authenticated user (viewer) reads; API tokens keep their existing scopes.
 Error shape: existing `createError` JSON (`statusCode`, `message`) plus `data.code`
 (see `data-model.md`). IPv4 requests/responses are unchanged except the added
@@ -15,7 +15,7 @@ subnet pages (`subnets/[id].vue`, create) and on the site-wide allocation pages/
 maps the codes it can receive to en/de keys. On the site-wide allocation form, when the user
 explicitly selects an IPv6 network and then types an IPv4 address (or vice versa) the
 selection is kept and the `ADDRESS_FAMILY_MISMATCH` message is shown; the form does not
-silently switch networks. Both paths (subnet page and site-wide form) are planned proof targets.
+silently switch networks. When no network is chosen and the typed address contains a colon, the site-wide form asks to choose the IPv6 subnet. Both paths are covered by `tests/e2e/ipv6-pilot.spec.ts`.
 
 ## Common response change
 
@@ -175,7 +175,8 @@ Decision: preserve the IPv4-only per-entity contract and never lose IPv6 silentl
   Backup endpoints.)
 - When the snapshot also contains IPv6 records, the export response still succeeds
   and adds a response header `X-Export-Omitted-IPv6: networks=<n>,allocations=<m>`
-  (new, only present when something was omitted). Documentation (user guide, API reference)
+  (new, only present when something was omitted from that file; both counts always cover
+  the whole snapshot). Documentation (user guide, API reference)
   describes the omission and directs users to `GET /api/backup/export` (`sqlite-v2`) for a
   complete copy. No localized UI warning is added to Data Management.
   IPv4-only data produces output and headers identical to today.

@@ -81,6 +81,7 @@
           <template v-else>
             <USelect v-model="manualNetworkId" :items="networkOptions" :placeholder="$t('ipAddresses.fields.network')" class="w-full" />
             <p v-if="showNoMatchHint" class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ $t('ipAddresses.noNetworkMatch') }}</p>
+            <p v-else-if="!isIpv6 && form.ip_address.includes(':')" class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ $t('networks.ipv6.chooseNetwork') }}</p>
           </template>
         </UFormField>
 
@@ -197,7 +198,10 @@ const effectiveNetworkId = computed(() =>
 const selectedNetwork = computed(() =>
   props.networks.find(n => n.id === effectiveNetworkId.value) ?? null
 )
-const isIpv6 = computed(() => selectedNetwork.value?.address_family === 6)
+// An entry names its own subnet, so editing does not depend on the loaded list.
+const isIpv6 = computed(() => props.editTarget
+  ? isIpv6PrefixText(props.editTarget.network_subnet)
+  : selectedNetwork.value?.address_family === 6)
 const selectedVlan = computed(() => {
   const vlanId = selectedNetwork.value?.vlan_id
   return vlanId ? props.vlans.find(v => v.id === vlanId) ?? null : null

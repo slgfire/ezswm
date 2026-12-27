@@ -115,8 +115,12 @@ test.describe('IPv6 networks', () => {
     const panel = page.getByRole('dialog')
     const network = panel.getByRole('combobox').first()
     const address = panel.getByLabel('IP Address')
+    // The subnet of an IPv6 address is never guessed; the form says so.
+    await address.fill('2001:db8:10::20')
+    await expect(panel.getByText('Choose the IPv6 subnet for this address.')).toBeVisible()
     await network.click()
     await page.getByRole('option', { name: /Lab v6/ }).click()
+    await expect(panel.getByText('Choose the IPv6 subnet for this address.')).toHaveCount(0)
     // An address of another network does not replace the explicit choice.
     await address.fill('192.0.2.10')
     await expect(network).toContainText('Lab v6')
@@ -125,6 +129,9 @@ test.describe('IPv6 networks', () => {
     await panel.getByLabel('Hostname').fill('site-wide')
     await panel.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(panel).toHaveCount(0)
+    // The entry can be edited even if the list of subnets could not be loaded.
+    const networkList = (url: URL) => url.pathname === '/api/networks'
+    await page.route(networkList, r => r.fulfill({ status: 500, json: {} }))
     await page.reload()
     const table = page.getByTestId('ip-address-table')
     await expect(table).toContainText('2001:db8:10::20')
@@ -137,6 +144,9 @@ test.describe('IPv6 networks', () => {
     const saved = await put
     expect(saved.status()).toBe(200)
     expect(Object.keys(saved.request().postDataJSON() as object)).toEqual(['hostname', 'description', 'status'])
+    await page.unroute(networkList)
+    await page.reload()
+    await page.waitForLoadState('networkidle')
 
     // IPv4 still finds its network from the typed address.
     await expect(panel).toHaveCount(0)
