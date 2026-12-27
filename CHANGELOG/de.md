@@ -12,6 +12,15 @@
 - Browsertests warten auf das geladene Seitenleistenlogo, die Rückmeldung des OIDC-Formulars und die gespeicherte Sprache. Testdaten werden nach dem Verlassen der Testseite entfernt.
 - MCP-Image-Publish-Workflow: Die GHCR-Tag-Prüfung erkennt jetzt die exakte Buildx-Meldung „`<Image>:<Version>`: not found“ (sowie die klassischen „manifest unknown“-Meldungen für genau dieses Image) als fehlenden Tag, sodass eine neue Version gepusht werden kann. Vorhandene Tags werden weiterhin übersprungen; Authentifizierungs-, Netzwerk- und alle anderen oder gemischten Fehler lassen den Lauf weiterhin fehlschlagen. Ein erfolgreicher Login beweist keine Schreibberechtigung für das Paket.
 
+## [0.49.0] — 2026-12-27
+
+### Hinzugefügt
+- Subnetz-Detailseite: Adress-Karte neben der Liste, mit einer Kachel pro Adresse in den Farben des Auslastungsbalkens. Beim Zeigen auf eine Kachel erscheinen die hinterlegten Infos; ein Klick öffnet den Eintrag oder legt für eine freie Adresse eine Zuweisung an. Subnetze größer als /24 sind in /24-Blöcke geteilt; ab /16 bleibt es bei der Liste.
+- Beim Hinzufügen einer IP-Zuweisung auf der Subnetz-Seite wird jetzt die nächste freie Adresse vorgeschlagen, zuerst aus einem statischen Bereich.
+
+### Behoben
+- `GET /api/networks/:id/free-ips` und das MCP-Werkzeug `find_free_ip` geben das Gateway des Subnetzes nicht mehr als freie Adresse aus.
+
 ## [0.48.2] — 2026-12-22
 
 ### Geändert

@@ -62,6 +62,18 @@ describe('free IP endpoint (plan A4)', () => {
     expect(Date.now() - started).toBeLessThan(1000)
   })
 
+  it('never returns the gateway, with or without an allocation for it', async () => {
+    const net = await seedNetwork(prisma, { site_id: siteId, slug: 'gw', subnet: '10.0.0.0/24' })
+    await prisma.network.update({ where: { id: net.id }, data: { gateway: '10.0.0.1' } })
+    const path = `/api/networks/${net.id}/free-ips?count=2`
+    const before = await dispatch({ path, skipMiddleware: true })
+    expect((before.body as { free_ips: string[] }).free_ips).toEqual(['10.0.0.2', '10.0.0.3'])
+
+    await alloc(net.id, '10.0.0.1')
+    const after = await dispatch({ path, skipMiddleware: true })
+    expect((after.body as { free_ips: string[] }).free_ips).toEqual(['10.0.0.2', '10.0.0.3'])
+  })
+
   it('merges overlapping reserved intervals', async () => {
     const result = findFreeIPs('10.0.0.0/24', [], [
       { start_ip: '10.0.0.5', end_ip: '10.0.0.10' },
