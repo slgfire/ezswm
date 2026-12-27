@@ -320,7 +320,7 @@ import type { IPAllocation, AllocationStatus, DeviceType } from '~~/types/ipAllo
 import type { IPRange, RangeType } from '~~/types/ipRange'
 import { deviceTypeLabel, deviceTypeOptions as buildDeviceTypeOptions } from '~~/app/utils/deviceTypes'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const toast = useToast()
 const { authResolved, canEditInfrastructure, handleInfrastructureForbidden } = useAuth()
 const route = useRoute()
@@ -713,8 +713,9 @@ async function onSave() {
       return
     }
     if (access === 'already-handled' || generation !== permissionGeneration || !canEditInfrastructure.value || !editing.value || network.value?.id !== targetId) return
-    const error = err as { data?: { message?: string } }
-    toast.add({ title: error?.data?.message || t('errors.serverError'), color: 'error' })
+    const error = err as { data?: { message?: string, code?: string, data?: { code?: string } } }
+    const ipv6Key = `networks.ipv6.errors.${(error.data?.data ?? error.data)?.code}`
+    toast.add({ title: (te(ipv6Key) ? t(ipv6Key) : error?.data?.message) || t('errors.serverError'), color: 'error' })
   }
   finally { saving.value = false }
 }
@@ -781,8 +782,9 @@ async function onCreateAllocation() {
       return
     }
     if (access === 'already-handled' || generation !== permissionGeneration || !canEditInfrastructure.value || !showAddPanel.value || addPanelMode.value !== 'ip' || (target ? editAllocTarget.value?.id !== target.id : !!editAllocTarget.value)) return
-    const error = err as { data?: { message?: string } }
-    addPanelError.value = error?.data?.message || t('errors.serverError')
+    const error = err as { data?: { message?: string, code?: string, data?: { code?: string } } }
+    const ipv6Key = `networks.ipv6.errors.${(error.data?.data ?? error.data)?.code}`
+    addPanelError.value = (te(ipv6Key) ? t(ipv6Key) : error?.data?.message) || t('errors.serverError')
   }
   finally { creatingAlloc.value = false }
 }

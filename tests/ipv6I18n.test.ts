@@ -16,4 +16,14 @@ describe('IPv6 translations', () => {
     expect(namespace(de).map(([key]) => key).sort()).toEqual(namespace(en).map(([key]) => key).sort())
     for (const [key, text] of [...namespace(en), ...namespace(de)]) expect(text, key).toMatch(/\S/)
   })
+
+  // Codes that the pilot forms can show; each needs its own text.
+  it.each([
+    'IPV6_INVALID_PREFIX', 'IPV6_INVALID_ADDRESS', 'ADDRESS_OUTSIDE_NETWORK', 'ADDRESS_FAMILY_MISMATCH',
+    'NETWORK_SUBNET_CONFLICT', 'IP_ALLOCATION_CONFLICT', 'IPV6_NOT_SUPPORTED'
+  ])('has a text for %s', (code) => {
+    for (const messages of [en, de]) {
+      expect((messages.networks.ipv6 as { errors?: Record<string, string> }).errors?.[code]).toMatch(/\S/)
+    }
+  })
 })

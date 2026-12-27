@@ -87,7 +87,7 @@ definePageMeta({
 
 const route = useRoute()
 const siteId = computed(() => route.params.siteId as string)
-const { t } = useI18n()
+const { t, te } = useI18n()
 useHead({ title: t('networks.create') })
 const toast = useToast()
 const router = useRouter()
@@ -175,8 +175,9 @@ async function onSubmit() {
       return
     }
     if (access === 'already-handled') return
-    const error = err as { data?: { message?: string } }
-    toast.add({ title: error?.data?.message || t('errors.serverError'), color: 'error' })
+    const error = err as { data?: { message?: string, code?: string, data?: { code?: string } } }
+    const ipv6Key = `networks.ipv6.errors.${(error.data?.data ?? error.data)?.code}`
+    toast.add({ title: (te(ipv6Key) ? t(ipv6Key) : error?.data?.message) || t('errors.serverError'), color: 'error' })
     return
   } finally {
     submitting.value = false

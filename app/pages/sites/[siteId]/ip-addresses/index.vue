@@ -225,7 +225,7 @@ interface ApiError {
 const route = useRoute()
 const router = useRouter()
 const siteId = computed(() => route.params.siteId as string)
-const { t } = useI18n()
+const { t, te } = useI18n()
 useHead({ title: t('ipAddresses.title') })
 const toast = useToast()
 const { authResolved, canEditInfrastructure, fetchUser, handleInfrastructureForbidden } = useAuth()
@@ -557,7 +557,8 @@ async function onSubmit(payload: IpAllocationSubmitPayload) {
       openNetworkMoveDialog(payload, moveError.candidates, permission, selection, target)
       return
     }
-    formError.value = error?.data?.message || t('errors.serverError')
+    const ipv6Key = `networks.ipv6.errors.${moveError?.code}`
+    formError.value = (te(ipv6Key) ? t(ipv6Key) : error?.data?.message) || t('errors.serverError')
   } finally {
     if (operation === operationGeneration) saving.value = false
   }

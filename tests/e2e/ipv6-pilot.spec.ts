@@ -1,10 +1,11 @@
-import { test, expect, type APIRequestContext } from '@playwright/test'
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
 
 // Browser confirmation only; rules and rejected input are covered by tests/ipv6*.test.ts.
 const PREFIX = '2001:db8:10::/64'
 const suffix = Date.now().toString(36)
 const siteName = `IPv6 Pilot ${suffix}`
 const viewer = { username: `ipv6_viewer_${suffix}`, display_name: 'IPv6 Viewer', password: 'ipv6-viewer-pass-123', role: 'viewer', language: 'de' }
+const germanAdmin = { ...viewer, username: `ipv6_admin_${suffix}`, display_name: 'IPv6 Admin', role: 'admin' }
 
 async function created(request: APIRequestContext, path: string, data: unknown): Promise<{ id: string, slug?: string }> {
   const res = await request.post(path, { data })
@@ -13,20 +14,25 @@ async function created(request: APIRequestContext, path: string, data: unknown):
 }
 
 test.describe('IPv6 networks', () => {
+  // Later cases use the records of earlier ones.
+  test.describe.configure({ mode: 'serial' })
   let site: { id: string, slug?: string }
   let viewerId = ''
+  let germanAdminId = ''
   let route = ''
 
   test.beforeAll(async ({ request }) => {
     site = await created(request, '/api/sites', { name: siteName })
     route = `/sites/${site.slug || site.id}/subnets`
     viewerId = (await created(request, '/api/users', viewer)).id
+    germanAdminId = (await created(request, '/api/users', germanAdmin)).id
   })
   test.afterAll(async ({ request }) => {
     const { data } = await (await request.get(`/api/networks?site_id=${site.id}`)).json() as { data: Array<{ id: string }> }
     for (const n of data) await request.delete(`/api/networks/${n.id}`)
     await request.delete(`/api/sites/${site.id}`)
     await request.delete(`/api/users/${viewerId}`)
+    await request.delete(`/api/users/${germanAdminId}`)
   })
 
   test('admin creates an IPv6 network, finds it after a reload and edits its name', async ({ page }) => {
@@ -163,6 +169,51 @@ test.describe('IPv6 networks', () => {
       await request.delete(`/api/switches/${sw.id}`)
       await request.delete(`/api/layout-templates/${template.id}`)
     }
+  })
+
+  const REJECTED = {
+    en: { add: 'Add', address: 'IP Address', outside: 'The address is outside this subnet.', family: 'IPv4 addresses belong in IPv4 subnets, IPv6 addresses in IPv6 subnets.' },
+    de: { add: 'Hinzufügen', address: 'IP-Adresse', outside: 'Die Adresse liegt außerhalb dieses Subnetzes.', family: 'IPv4-Adressen gehören in IPv4-Subnetze, IPv6-Adressen in IPv6-Subnetze.' }
+  }
+  async function expectRejected(page: Page, request: APIRequestContext, text: typeof REJECTED.en) {
+    const { data } = await (await request.get(`/api/networks?site_id=${site.id}`)).json() as { data: Array<{ id: string, slug: string, subnet: string }> }
+    const network = data.find(n => n.subnet === PREFIX)!
+    const stored = async () => (await request.get(`/api/networks/${network.id}/allocations`)).json()
+    const before = await stored()
+    const panel = page.getByRole('dialog')
+    const main = page.locator('main')
+    const submit = async (ip: string, message: string) => {
+      await panel.getByLabel(text.address).fill(ip)
+      await panel.getByRole('button', { name: text.add, exact: true }).last().click()
+      await expect(panel.getByText(message, { exact: true })).toBeVisible()
+    }
+
+    await page.goto(`${route}/${network.slug}`)
+    await page.waitForLoadState('networkidle')
+    await main.getByRole('button', { name: text.add, exact: true }).click()
+    await submit('2001:db8:11::1', text.outside)
+    await submit('192.0.2.77', text.family)
+
+    await page.goto(route.replace('/subnets', '/ip-addresses'))
+    await page.waitForLoadState('networkidle')
+    await main.getByRole('button', { name: new RegExp(text.add, 'i') }).first().click()
+    await panel.getByRole('combobox').first().click()
+    await page.getByRole('option', { name: /Lab v6/ }).click()
+    await submit('2001:db8:11::1', text.outside)
+    await submit('192.0.2.77', text.family)
+
+    expect(await stored()).toEqual(before)
+  }
+
+  test('rejected addresses name the reason in English and are not saved', async ({ page, request }) => {
+    await expectRejected(page, request, REJECTED.en)
+  })
+
+  test('rejected addresses name the reason in German and are not saved', async ({ browser, baseURL, request }) => {
+    const ctx = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
+    expect((await ctx.request.post('/api/auth/login', { data: { username: germanAdmin.username, password: germanAdmin.password } })).ok()).toBe(true)
+    await expectRejected(await ctx.newPage(), request, REJECTED.de)
+    await ctx.close()
   })
 
   test('viewer sees the network in German without create or edit controls', async ({ browser, baseURL }) => {

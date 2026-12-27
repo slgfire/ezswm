@@ -194,7 +194,22 @@ Implementation notes and deviations:
 | Full `vitest run` (includes the T060 suites) | 1781 passed, 1 skipped |
 | `pnpm lint`, `pnpm typecheck` | exit 0 |
 
-## Planned, not run (pilot feature checks; T001–T060 are recorded above)
+### T061–T070: User Story 3, invalid input is rejected with a reason
+
+Tests first: the seven text cases and the browser cases failed before the implementation. The server cases of T061 passed at once, so **T064 needed no change**.
+
+Implementation notes and deviations:
+
+- **T068:** `IpAddressForm.vue` already shows the message it receives; no change.
+- The browser file now runs serially, because later cases use records of earlier ones.
+
+| Check | Result |
+|---|---|
+| Full `vitest run` | 1810 passed, 1 skipped |
+| `pnpm lint`, `pnpm typecheck` | exit 0 |
+| E2E `ipv6-pilot` against a production build | 8 passed |
+
+## Planned, not run (pilot feature checks; T001–T070 are recorded above)
 
 | Check | Reference | Why not run |
 |-------|-----------|-------------|

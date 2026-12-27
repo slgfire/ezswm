@@ -163,22 +163,22 @@ Independent once prerequisites are done: T051-T053; T054, T055, T056, T059.
 
 ### Tests (write first, must fail)
 
-- [ ] T061 [P] [US3] `tests/ipv6Validation.test.ts`: the address-side fixtures of US3 scenarios 2-3 (outside network, IPv4 into IPv6 and IPv6 into IPv4 → `ADDRESS_FAMILY_MISMATCH`, `192.0.2.256` keeps `Invalid IP address`) and, for **every** rejected request in T016/T031/T032 style, no Network/IpAllocation/IpRange row **and no activity-log row** changed (US3 scenario 4, SC-001).
-- [ ] T062 [P] [US3] Extend `tests/ipv6I18n.test.ts` (T019): only the codes the pilot forms surface (`IPV6_INVALID_PREFIX`, `IPV6_INVALID_ADDRESS`, `ADDRESS_OUTSIDE_NETWORK`, `ADDRESS_FAMILY_MISMATCH`, `NETWORK_SUBNET_CONFLICT`, `IP_ALLOCATION_CONFLICT`, `IPV6_NOT_SUPPORTED`) resolve to a key present in both locale files.
-- [ ] T063 [P] [US3] Extend `tests/e2e/ipv6-pilot.spec.ts`: out-of-prefix and IPv4 addresses in an IPv6 network show distinct localized messages (en, de) and save nothing, in **both** the subnet detail and site-wide paths.
+- [X] T061 [P] [US3] `tests/ipv6Validation.test.ts`: the address-side fixtures of US3 scenarios 2-3 (outside network, IPv4 into IPv6 and IPv6 into IPv4 → `ADDRESS_FAMILY_MISMATCH`, `192.0.2.256` keeps `Invalid IP address`) and, for **every** rejected request in T016/T031/T032 style, no Network/IpAllocation/IpRange row **and no activity-log row** changed (US3 scenario 4, SC-001).
+- [X] T062 [P] [US3] Extend `tests/ipv6I18n.test.ts` (T019): only the codes the pilot forms surface (`IPV6_INVALID_PREFIX`, `IPV6_INVALID_ADDRESS`, `ADDRESS_OUTSIDE_NETWORK`, `ADDRESS_FAMILY_MISMATCH`, `NETWORK_SUBNET_CONFLICT`, `IP_ALLOCATION_CONFLICT`, `IPV6_NOT_SUPPORTED`) resolve to a key present in both locale files.
+- [X] T063 [P] [US3] Extend `tests/e2e/ipv6-pilot.spec.ts`: out-of-prefix and IPv4 addresses in an IPv6 network show distinct localized messages (en, de) and save nothing, in **both** the subnet detail and site-wide paths.
 
 ### Implementation
 
-- [ ] T064 [US3] Fix only the gaps T061 exposes in `server/repositories/networkRepository.ts`, `server/repositories/ipAllocationRepository.ts`, `server/validators/networkSchemas.ts`, `server/validators/ipAllocationSchemas.ts` (reject before any write and before any activity entry; fields `Network.subnet`, `IpAllocation.ip_address`, `IpAllocation.network_id`; English `message` + `data.code`). IPv4 messages unchanged.
-- [ ] T065 [US3] Add en/de keys only for the codes listed in T062 (no restore, undo, VLAN or other non-form code; VLAN delete keeps its existing UI) to `i18n/locales/{en,de}.json`; messages name the reason.
+- [X] T064 [US3] Fix only the gaps T061 exposes in `server/repositories/networkRepository.ts`, `server/repositories/ipAllocationRepository.ts`, `server/validators/networkSchemas.ts`, `server/validators/ipAllocationSchemas.ts` (reject before any write and before any activity entry; fields `Network.subnet`, `IpAllocation.ip_address`, `IpAllocation.network_id`; English `message` + `data.code`). IPv4 messages unchanged.
+- [X] T065 [US3] Add en/de keys only for the codes listed in T062 (no restore, undo, VLAN or other non-form code; VLAN delete keeps its existing UI) to `i18n/locales/{en,de}.json`; messages name the reason.
 
 UI below: **[P] after T065 is done**. No new helper: use the existing inline `error.data?.data ?? error.data` code unwrap already in `ip-addresses/index.vue`, mapping `code` to the T065 key and otherwise keeping the current fallback.
 
-- [ ] T066 [P] [US3] `app/pages/sites/[siteId]/subnets/create.vue`: map `IPV6_INVALID_PREFIX`, `NETWORK_SUBNET_CONFLICT`, `IPV6_NOT_SUPPORTED` (`Network.subnet`, `Network.gateway`, `Network.dns_servers`) in the create request this page owns.
-- [ ] T067 [P] [US3] `app/pages/sites/[siteId]/subnets/[id].vue`: the page owns the add/edit request, so it maps address codes (`IpAllocation.ip_address`) and network-edit codes to the T065 keys; `NetworkAllocationForm.vue` only receives the message and gets no mapping of its own.
-- [ ] T068 [P] [US3] `app/components/ip/IpAddressForm.vue`: it emits `submit` and performs no request (`ip-addresses/index.vue` owns it, T069); verify and change only how it displays the provided localized message, if needed.
-- [ ] T069 [P] [US3] `app/pages/sites/[siteId]/ip-addresses/index.vue` `formError` (~line 560); keep `IP_NETWORK_MOVE_REQUIRED` handling untouched.
-- [ ] T070 [US3] Focused run: T061-T062 and only `tests/e2e/ipv6-pilot.spec.ts` (T063), using `pnpm test:e2e tests/e2e/ipv6-pilot.spec.ts` under the mandatory heavy gate. If the runner or gate is unavailable, record the browser test as not run and collect manual evidence for T063 on an already available isolated stand; this does not replace T075. Do not replay existing fixture suites here. Record.
+- [X] T066 [P] [US3] `app/pages/sites/[siteId]/subnets/create.vue`: map `IPV6_INVALID_PREFIX`, `NETWORK_SUBNET_CONFLICT`, `IPV6_NOT_SUPPORTED` (`Network.subnet`, `Network.gateway`, `Network.dns_servers`) in the create request this page owns.
+- [X] T067 [P] [US3] `app/pages/sites/[siteId]/subnets/[id].vue`: the page owns the add/edit request, so it maps address codes (`IpAllocation.ip_address`) and network-edit codes to the T065 keys; `NetworkAllocationForm.vue` only receives the message and gets no mapping of its own.
+- [X] T068 [P] [US3] `app/components/ip/IpAddressForm.vue`: it emits `submit` and performs no request (`ip-addresses/index.vue` owns it, T069); verify and change only how it displays the provided localized message, if needed.
+- [X] T069 [P] [US3] `app/pages/sites/[siteId]/ip-addresses/index.vue` `formError` (~line 560); keep `IP_NETWORK_MOVE_REQUIRED` handling untouched.
+- [X] T070 [US3] Focused run: T061-T062 and only `tests/e2e/ipv6-pilot.spec.ts` (T063), using `pnpm test:e2e tests/e2e/ipv6-pilot.spec.ts` under the mandatory heavy gate. If the runner or gate is unavailable, record the browser test as not run and collect manual evidence for T063 on an already available isolated stand; this does not replace T075. Do not replay existing fixture suites here. Record.
 
 ### Independence example: US3 (not an instruction to run together; one approved task at a time, in ID order)
 Independent once prerequisites are done: T061-T063; T066-T069.

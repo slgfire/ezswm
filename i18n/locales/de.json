@@ -543,7 +543,16 @@
       "createHint": "IPv6-Subnetz: Gateway und DNS-Server werden nicht erfasst.",
       "editHint": "Präfix und VLAN eines IPv6-Subnetzes lassen sich nicht ändern.",
       "addressEditHint": "Adresse und Subnetz eines IPv6-Eintrags lassen sich nicht ändern.",
-      "prefixFormat": "Muss ein gültiges IPv6-Präfix sein (z. B. 2001:db8:10::/64)"
+      "prefixFormat": "Muss ein gültiges IPv6-Präfix sein (z. B. 2001:db8:10::/64)",
+      "errors": {
+        "IPV6_INVALID_PREFIX": "Kein gültiges IPv6-Präfix. Beispiel: 2001:db8:10::/64",
+        "IPV6_INVALID_ADDRESS": "Keine gültige IPv6-Adresse. Beispiel: 2001:db8:10::10",
+        "ADDRESS_OUTSIDE_NETWORK": "Die Adresse liegt außerhalb dieses Subnetzes.",
+        "ADDRESS_FAMILY_MISMATCH": "IPv4-Adressen gehören in IPv4-Subnetze, IPv6-Adressen in IPv6-Subnetze.",
+        "NETWORK_SUBNET_CONFLICT": "Dieses IPv6-Präfix gibt es an diesem Standort und in diesem VLAN bereits.",
+        "IP_ALLOCATION_CONFLICT": "Diese Adresse ist in diesem Subnetz bereits eingetragen.",
+        "IPV6_NOT_SUPPORTED": "Das ist für IPv6-Subnetze nicht verfügbar."
+      }
     },
     "messages": {
       "created": "Subnetz erfolgreich erstellt",

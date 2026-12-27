@@ -543,7 +543,16 @@
       "createHint": "IPv6 subnet: gateway and DNS servers are not recorded.",
       "editHint": "Prefix and VLAN of an IPv6 subnet cannot be changed.",
       "addressEditHint": "Address and subnet of an IPv6 entry cannot be changed.",
-      "prefixFormat": "Must be a valid IPv6 prefix (e.g. 2001:db8:10::/64)"
+      "prefixFormat": "Must be a valid IPv6 prefix (e.g. 2001:db8:10::/64)",
+      "errors": {
+        "IPV6_INVALID_PREFIX": "Not a valid IPv6 prefix. Example: 2001:db8:10::/64",
+        "IPV6_INVALID_ADDRESS": "Not a valid IPv6 address. Example: 2001:db8:10::10",
+        "ADDRESS_OUTSIDE_NETWORK": "The address is outside this subnet.",
+        "ADDRESS_FAMILY_MISMATCH": "IPv4 addresses belong in IPv4 subnets, IPv6 addresses in IPv6 subnets.",
+        "NETWORK_SUBNET_CONFLICT": "This IPv6 prefix already exists in this site and VLAN.",
+        "IP_ALLOCATION_CONFLICT": "This address is already recorded in this subnet.",
+        "IPV6_NOT_SUPPORTED": "This is not available for IPv6 subnets."
+      }
     },
     "messages": {
       "created": "Subnet created successfully",
