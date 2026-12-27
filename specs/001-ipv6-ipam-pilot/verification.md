@@ -214,38 +214,81 @@ Implementation notes and deviations:
 - **T071–T073:** user guides (en/de), API references (`docs/`, `.ai/`), migration status, changelogs and version 0.50.0.
 - **T074:** `data-model.md`, `contracts/api.md` and `quickstart.md` no longer describe the pilot as planned. Added what the code does beyond the plan: a `sqlite-v2` restore refuses an IPv6 network with a gateway, DNS servers, an unknown site or a foreign VLAN; the export header always carries both counts; the site-wide form asks for the IPv6 subnet when none is chosen. `spec.md` needed no change.
 
-## Planned, not run (pilot feature checks; T001–T074 are recorded above)
+### T075: final automated gate
 
-| Check | Reference | Why not run |
-|-------|-----------|-------------|
-| `pnpm lint`; new and baseline Vitest (`ipv6*`, `scopedNetworkStorage`, `scopedNetworkRepositories`, `dataRestore`, `ipv4`) | quickstart §1 | baseline T002 and the expected-red T005 import failure are recorded above; pilot green is not run (no implementation yet) |
-| `pnpm typecheck`, full `pnpm test` | quickstart §1 | no implementation; `openchamber-heavy` wait + ticket required |
-| `pnpm build`, dev stand | quickstart §2 | no implementation; wait + ticket required |
-| `pnpm test:e2e:selfcheck`, `pnpm test:e2e` | quickstart §3 | no implementation; wait + ticket required |
-| Compose scratch-copy `build --no-cache` / `up` + health + restart | quickstart §4 | no implementation; wait + ticket required |
-| Manual stand observations (browser/operational: persistence across restart, viewer UI, hidden controls, en/de, VLAN blockers, dashboard) | quickstart §5 | no implementation |
-| IPv4 regression against pre-pilot build/fixture | quickstart §6 | needs implementation and a pre-pilot build |
-| Backup/restore `sqlite-v1`/`v2`, old-build rejection, per-entity export/import | quickstart §7 | no implementation |
-| Five-admin session (SC-003/SC-004) | quickstart §8 | human step after implementation |
-| Human acceptance; optional `/ralph.review` | `.ai/SPEC_KIT_WORKFLOW.md` | after all of the above |
+Run in a cloud container, not on the machine of the T001 baseline. Its network blocks the web font hosts that `nuxt build` contacts (`api.fontsource.org` and others). Builds here therefore used a disposable copy with one extra line, `ui: { fonts: false }`; an unmodified `pnpm build` and `docker compose build` fail here for that reason only. CI builds the unmodified tree once a pull request exists.
 
-## Requirement traceability (planned evidence; status of every row: NOT RUN)
+| Check | Result |
+|---|---|
+| `pnpm lint`, `pnpm typecheck` | exit 0 |
+| Full `vitest run` | 1810 passed, 1 skipped; existing suites unmodified (only the shared `h3Harness.ts` helper was extended) |
+| `pnpm build` (copy, see above) | exit 0 |
+| `pnpm test:e2e` (copy; runner also passes the proxy variables to the browser) | 367 passed |
+| `pnpm test:e2e:selfcheck` | fails in this container, also with the unchanged script of `main`: orphaned processes are not reaped here. With a parent that reaps them: exit 0 |
 
-| Requirement | Planned evidence | Status |
-|-------------|------------------|--------|
-| FR-005 manual assignment of an individual address with the same descriptive fields | repository/route Vitest; quickstart §5 steps 1/6; e2e create-and-find | not run |
-| SC-001 all IPv6 create/assign/validate fixtures as specified, rejected ops change nothing | `tests/ipv6*.test.ts` fixture table with before/after DB equality (incl. 39/40 and 43/44 length boundaries); quickstart §5 does not replay them | not run |
-| FR-014/FR-015, SC-002 IPv4 unchanged | baseline tests unmodified; IPv4 e2e unmodified; quickstart §6 comparison of existing IPv4 fixture results | not run |
-| FR-012, SC-006 en/de | key-parity Vitest; e2e render | not run |
-| FR-013, SC-005 | API 400 tests; e2e control absence; role-list comparison and IPv4 next-free comparison (quickstart §6) | not run |
-| FR-016, FR-017 | Vitest: edit-route rules, undo guard (direct one-step; MCP preview and confirm via the guarded repository), recovery IPv4 candidates, range PUT URL+actual-parent guard, protect-before-wipe (shared fixtures across restore, legacy migration, entity import) | not run |
+The first full e2e run failed in 273 cases because the browser did not trust the certificate of the container's proxy and could not load the web font stylesheet. With the proxy variables passed through, all cases passed without a change to the application or the tests.
+
+### T076: runtime gate
+
+| Check | Result |
+|---|---|
+| Dev server on 3107, isolated data | `/api/health` reports `database_ok: true`, setup page 200 |
+| Compose scratch copy: `build`, `up`, health on 3108 | image builds (copy as in T075, plus the proxy certificate), version 0.50.0, `database_ok: true`, container healthy |
+| `down`, then `up` with the same data | networks and addresses identical, no pending migrations |
+
+### T077: IPv4 and backup comparison (substitute, task stays open)
+
+The T001 evidence is on another machine, so the replay against it is **not run**. Instead, the same 55 requests ran against a build of `main` (0.49.0) and the pilot build:
+
+| Check | Result |
+|---|---|
+| Responses after upgrading the old database (incl. rejections, exports, search, dashboard, free addresses, roles) | identical |
+| After adding `::/0` and another IPv6 network | only the added IPv6 rows and counts, schema `sqlite-v2`, families in the backup and the export header differ |
+| `sqlite-v1` backup of the old build into the pilot; `sqlite-v2` backup into the pilot | restored, identical content |
+| `sqlite-v2` backup into the old build | 400 `Unsupported backup schema`, data unchanged |
+| `sqlite-v1` backup of the pilot into the old build | restored, identical |
+
+### T078: manual acceptance (quickstart §5)
+
+Steps 1, 2, 5, 6, 11 and 13 were observed in the Compose container: IPv6 subnets are created in the UI and survive a new container, the duplicate message is localized, `::/0` is listed, an expanded address appears once in short form, deleting a VLAN whose IPv6 prefix would become a duplicate is refused with the reason, and IPv4 utilization and the address total stay the same while the subnet count includes IPv6. Steps 7, 9, 10 and 12 were observed by `ipv6-pilot.spec.ts` in English and German. The only browser console message was the 409 of the intended duplicate.
+
+## Implementation review round 1
+
+Scope: the complete diff against `main` after T073.
+
+| Finding | Disposition |
+|---|---|
+| The site-wide form recognized an IPv6 entry only through the loaded subnet list. If that request failed, the address field was editable and saving sent the address, which the server refuses | fixed in `IpAddressForm.vue`; browser test failed first |
+| Typing an IPv6 address there without a chosen subnet only disabled the button, without a reason | fixed with a message in both languages; browser test failed first |
+
+## Implementation review round 2
+
+Scope: the fixes of round 1, all remaining callers of IPv4 calculations, translation parity (1,223 keys, no difference), changes to existing tests. No finding.
+
+## Not run
+
+| Check | Why |
+|-------|-----|
+| T077 replay against the retained T001 evidence | on another machine; substitute comparison above |
+| T079: five-admin session (SC-003, SC-004) | human step |
+| T079: translation review by a person, acceptance | human step |
+
+## Requirement traceability
+
+| Requirement | Evidence | Status |
+|-------------|----------|--------|
+| FR-005 | `ipv6Allocations.test.ts`, e2e | passed |
+| SC-001 | `ipv6*.test.ts` with unchanged data after rejections | passed |
+| FR-014, FR-015, SC-002 | unmodified IPv4 suites and e2e; comparison with `main` | passed; T001 replay not run |
+| FR-012, SC-006 | key parity, e2e in both languages | passed; human translation review open |
+| FR-013, SC-005 | API tests, e2e, comparison with `main` | passed |
+| FR-016, FR-017 | `ipv6Allocations`, `ipv6Writers`, `ipv6Backup`, `ipv6EntityImport` | passed |
 | SC-003, SC-004 | five-admin session | not run |
 
 ## Known limitations of evidence (restate when results exist)
 
 - Vitest covers logic and SQLite triggers, not browser rendering.
 - Translation parity is checked by key presence, not quality.
-- Old-build backup rejection is verified only by code reading until quickstart §7 step 4 runs.
 - The Compose check uses a scratch copy of `compose.dev.yaml` (name, port, data mount changed), so it validates the image and entrypoint, not the stock file's fixed settings.
 - The `openchamber-heavy` gate is external to the repository and not verifiable here.
 
