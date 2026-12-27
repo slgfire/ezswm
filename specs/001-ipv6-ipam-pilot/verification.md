@@ -265,6 +265,10 @@ Scope: the complete diff against `main` after T073.
 
 Scope: the fixes of round 1, all remaining callers of IPv4 calculations, translation parity (1,223 keys, no difference), changes to existing tests. No finding.
 
+## After merging `main` (0.49.1)
+
+Conflicts only in the changelogs and the version. On the merged state: `pnpm lint`, `pnpm typecheck` exit 0; full `vitest run` 1810 passed, 1 skipped; full e2e (build copy as in T075, run as four shards with their own servers and data) 373 passed, including the new `form-save.spec.ts`.
+
 ## Not run
 
 | Check | Why |
