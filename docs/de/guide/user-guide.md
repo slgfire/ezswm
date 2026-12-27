@@ -590,9 +590,11 @@ Unter der Info-Leiste zeigt die **IP-Übersicht** alle Einträge in einer einhei
 
 **Klick auf eine Zuweisung oder einen Bereich** öffnet das entsprechende Bearbeiten-Sidepanel. Die ausgewählte Zeile wird hervorgehoben, um die Master-Detail-Beziehung zu zeigen. Hover-Aktionen (Bearbeiten/Löschen-Buttons) erscheinen rechts in jeder Zeile.
 
+**Adress-Karte:** Die beiden Buttons neben **Hinzufügen** wechseln zwischen der Liste und einer Karte mit einer Kachel pro Adresse, in den Farben des Auslastungsbalkens. `N`, `G` und `B` markieren Netzwerk-, Gateway- und Broadcast-Adresse. Zeige auf eine Kachel, um Adresse, Hostname, Gerätetyp, Status, MAC-Adresse und Beschreibung zu sehen. Ein Klick auf eine zugewiesene Kachel öffnet den Eintrag, ein Klick auf eine freie oder reservierte legt eine Zuweisung dafür an; DHCP-Adressen lassen sich nicht zuweisen. Auf Touch-Geräten öffnet Antippen den Eintrag direkt. Mit der Tastatur wechselst du per Pfeiltasten zwischen den Kacheln. Subnetze größer als /24 werden in /24-Blöcken gezeigt; ab /16 gibt es nur die Liste.
+
 ### IP-Zuweisungen
 
-Klicke auf **Hinzufügen**, um das Hinzufügen/Bearbeiten-Sidepanel zu öffnen. Jede Zuweisung erfasst:
+Klicke auf **Hinzufügen**, um das Hinzufügen/Bearbeiten-Sidepanel zu öffnen. Es schlägt die nächste freie Adresse vor: zuerst aus einem statischen Bereich, sonst außerhalb aller Bereiche, und nie das Gateway. Du kannst sie ändern. Jede Zuweisung erfasst:
 
 - **IP-Adresse** (erforderlich)
 - **Hostname** -- wird als primäre Kennung in der IP-Übersicht angezeigt

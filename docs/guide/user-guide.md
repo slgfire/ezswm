@@ -590,9 +590,11 @@ Below the info bar, the **IP Overview** displays all entries in a unified, sorte
 
 **Clicking any allocation or range row** opens the corresponding edit sidepanel. The selected row is highlighted to show the master-detail relationship. Hover actions (edit/delete buttons) appear on the right side of each row.
 
+**Address map:** the two buttons next to **Add** switch between the list and a map with one tile per address, in the colors of the utilization bar. `N`, `G` and `B` mark the network, gateway and broadcast address. Point at a tile to see the address, hostname, device type, status, MAC address and description. Click an allocated tile to open its entry, or a free or reserved one to add an allocation for it; DHCP addresses cannot be assigned. On touch devices, a tap opens the entry directly. With the keyboard, use the arrow keys to move between tiles. Subnets larger than a /24 are shown one /24 block at a time; subnets of /16 and larger only have the list.
+
 ### IP Allocations
 
-Click **Add** to open the add/edit sidepanel. Each allocation records:
+Click **Add** to open the add/edit sidepanel. It suggests the next free address: first from a static range, otherwise outside all ranges, and never the gateway. You can change it. Each allocation records:
 
 - **IP Address** (required)
 - **Hostname** -- displayed as the primary identifier in the IP overview

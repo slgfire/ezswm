@@ -159,4 +159,65 @@ test.describe('Network CRUD', () => {
       await request.delete(`/api/vlans/${vlan.id}?siteId=${encodeURIComponent(site.id)}`)
     }
   })
+
+  test('address map shows, opens and suggests addresses', async ({ page, request }) => {
+    const site = await e2eSite(request)
+    const browserErrors: string[] = []
+    page.on('pageerror', error => browserErrors.push(error.message))
+    const created = await request.post('/api/networks', {
+      data: { site_id: site.id, name: `Map-Net-${Date.now()}`, subnet: '10.253.78.0/24', gateway: '10.253.78.1' }
+    })
+    expect(created.status()).toBe(201)
+    const network = await created.json() as { id: string, slug: string }
+
+    try {
+      const allocation = await request.post(`/api/networks/${network.id}/allocations`, {
+        data: { ip_address: '10.253.78.2', hostname: 'map-host', mac_address: 'AA:BB:CC:DD:EE:01', status: 'active' }
+      })
+      expect(allocation.status()).toBe(201)
+      const range = await request.post(`/api/networks/${network.id}/ranges`, {
+        data: { start_ip: '10.253.78.100', end_ip: '10.253.78.110', type: 'dhcp' }
+      })
+      expect(range.status()).toBe(201)
+
+      await page.goto(`/sites/${site.route}/subnets/${network.slug}`)
+      await page.waitForLoadState('networkidle')
+      const map = page.getByTestId('address-map')
+      await expect(map).toHaveCount(0)
+      await page.getByRole('button', { name: 'Address map', exact: true }).click()
+      const tile = (host: number) => map.locator(`[data-ip="10.253.78.${host}"]`)
+      await expect(map.locator('[data-ip]')).toHaveCount(256)
+      await expect(tile(1)).toHaveAttribute('data-kind', 'gateway')
+      await expect(tile(100)).toHaveAttribute('data-kind', 'dhcp')
+      await expect(tile(100)).toHaveAttribute('aria-disabled', 'true')
+
+      await tile(2).hover()
+      const tooltip = page.getByTestId('address-tooltip').first()
+      await expect(tooltip).toContainText('10.253.78.2')
+      await expect(tooltip).toContainText('map-host')
+      await expect(tooltip).toContainText('AA:BB:CC:DD:EE:01')
+      await tile(60).hover()
+      await expect(tooltip).toContainText('10.253.78.60')
+
+      const panel = page.getByRole('dialog')
+      await tile(2).click()
+      await expect(panel.locator('input').first()).toHaveValue('10.253.78.2')
+      await page.keyboard.press('Escape')
+      await expect(panel).toHaveCount(0)
+
+      await tile(60).click()
+      await expect(panel.locator('input').first()).toHaveValue('10.253.78.60')
+      await page.keyboard.press('Escape')
+      await expect(panel).toHaveCount(0)
+
+      // .1 is the gateway and .2 is allocated
+      await page.getByRole('button', { name: 'Add', exact: true }).click()
+      await expect(panel.locator('input').first()).toHaveValue('10.253.78.3')
+      await page.keyboard.press('Escape')
+      await expect(panel).toHaveCount(0)
+      expect(browserErrors).toEqual([])
+    } finally {
+      await request.delete(`/api/networks/${network.id}?siteId=${encodeURIComponent(site.id)}`)
+    }
+  })
 })

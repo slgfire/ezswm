@@ -6,11 +6,22 @@
 - Root `TODO.md`: a short central checklist of the open queue (port miniature in Switch Overview; three reported iPhone UI defects awaiting reproduction and fix), with links to the long-term strategy. Documentation only; no app change.
 
 ### Changed
+- MCP server: updated the MCP SDK to 1.32.3.
 - Documentation site (EN/DE): the home hero image now has a stronger, bounded mouse-follow 3D effect on desktop with a fine pointer (up to about 7°/9° tilt, a small shift, lift and 1.025 scale). It stays off on touch/mobile and respects `prefers-reduced-motion`, keyboard focus is unchanged, and the grouped navigation/sidebar sections remain in both languages. The Get Started button now uses dark text on the green background (contrast 8.69 normal, 6.01 hover/pressed) with a visible focus ring, and the dashboard screenshot was replaced by a richer synthetic example (orphan VLAN warnings, a high-usage network). Docs only; no app change. The Dashboard and Switch list guide screenshots were refreshed from the current build (synthetic data, English dark).
 
 ### Fixed
 - Synchronize the browser tests with sidebar image loading, completed OIDC form saves, persisted language selection, and fixture cleanup.
 - MCP image publish workflow: the GHCR tag check now treats the exact Buildx "`<image>:<version>`: not found" error (and the classic manifest-unknown messages for that exact image) as a missing tag, so a new version can be pushed. Existing tags are still skipped; authentication, network and any other or mixed errors still fail the run. A successful login does not prove package write permission.
+
+## [0.49.0] — 2026-12-27
+
+### Added
+- Subnet detail: an address map next to the list, with one tile per address in the colors of the utilization bar. Pointing at a tile shows what is documented for it; a click opens the entry or adds an allocation for a free address. Subnets larger than a /24 are split into /24 blocks; /16 and larger keep the list only.
+- Adding an IP allocation on the subnet page now suggests the next free address, first from a static range.
+
+### Fixed
+- `GET /api/networks/:id/free-ips` and the MCP tool `find_free_ip` no longer return the subnet's gateway as a free address.
+- Browser tests of the login page wait until the page is interactive and, for a failed SSO status request, for the response.
 
 ## [0.48.2] — 2026-12-22
 
