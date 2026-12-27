@@ -178,7 +178,23 @@ Implementation notes and deviations:
 | `pnpm lint`, `pnpm typecheck` | exit 0 |
 | E2E `ipv6-pilot` against a production build | 6 passed |
 
-## Planned, not run (pilot feature checks; T001–T050 are recorded above)
+### T051–T060: User Story 4, backup, export and import
+
+Tests first: 88 of 138 new cases failed before the implementation; the passing ones describe behavior that must not change.
+
+Implementation notes and deviations:
+
+- **T054:** besides the listed rules, a `sqlite-v2` restore also refuses an IPv6 network with a gateway or DNS servers (network invariants in `data-model.md`).
+- **T057:** the header always carries both counts of the snapshot. It is set on the `networks` export when IPv6 networks exist, and on the `allocations` export when IPv6 addresses exist.
+- **T059:** malformed network text with a colon (`10.0.0.1:80/24`) keeps the message `Invalid CIDR notation`; without the added check it would have reached the IPv6 parser of the network repository.
+- **T058 (read only):** `app/pages/data-management.vue` is unchanged against `main` and still calls `/api/data/export`. That route never sets the header (asserted in `ipv6EntityExport.test.ts`), its output without IPv6 has the former keys, and no Data Management warning key exists.
+
+| Check | Result |
+|---|---|
+| Full `vitest run` (includes the T060 suites) | 1781 passed, 1 skipped |
+| `pnpm lint`, `pnpm typecheck` | exit 0 |
+
+## Planned, not run (pilot feature checks; T001–T060 are recorded above)
 
 | Check | Reference | Why not run |
 |-------|-----------|-------------|

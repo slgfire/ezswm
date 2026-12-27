@@ -1,7 +1,7 @@
 ## [Unreleased]
 
 ### Added
-- IPv6 IPAM pilot specification, acceptance criteria, and initial regression tests. Preparation so far: parsing and normalization, a database migration for the address family, and guards that keep IPv4 calculations unchanged. IPv6 networks can be created, listed, opened, renamed and deleted, and individual addresses can be entered by hand.
+- IPv6 IPAM pilot specification, acceptance criteria, and initial regression tests. Preparation so far: parsing and normalization, a database migration for the address family, and guards that keep IPv4 calculations unchanged. IPv6 networks can be created, listed, opened, renamed and deleted, and individual addresses can be entered by hand. A full backup includes IPv6 and then uses the format `sqlite-v2`, which older versions cannot restore; the exports per entity stay IPv4 only.
 - Project-local GitHub Spec Kit v1.5.0 (OpenCode commands, constitution, templates) and a manual `/ralph.review` command; workflow in `.ai/SPEC_KIT_WORKFLOW.md`. Process only; no app change.
 - Root `TODO.md`: a short central checklist of the open queue (port miniature in Switch Overview; three reported iPhone UI defects awaiting reproduction and fix), with links to the long-term strategy. Documentation only; no app change.
 

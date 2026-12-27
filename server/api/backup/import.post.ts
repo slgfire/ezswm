@@ -4,7 +4,7 @@ import { restoreAll } from '../../utils/dataRestore'
 import { clearOidcClientCache } from '../../utils/oidc/client'
 import { getKeyState, readOidcRuntimeSettings } from '../../utils/oidc/session'
 
-// Whole-DB restore. Accepts the `schema: "sqlite-v1"` payload produced by
+// Whole-DB restore. Accepts the `sqlite-v1` and `sqlite-v2` payloads produced by
 // /api/backup/export. Wipes every table and bulk-inserts the dump in FK-safe
 // order inside a single transaction. Rejects nanoid-shaped IDs upfront so old
 // pre-0.21 dumps fail cleanly instead of corrupting the new schema.

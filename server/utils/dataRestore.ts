@@ -7,6 +7,7 @@ import { DEFAULT_SETTINGS } from '../../types/settings'
 import { isSafeManagementUrl } from '../validators/switchSchemas'
 import { canonicalizeCIDR, isValidCIDR } from './ipv4'
 import { backfillActivitySites } from './activitySiteBackfill'
+import { isIpv6InPrefix, looksLikeIpv6, parseIpv6Address, parseIpv6Prefix } from './ipv6'
 import { findAllocationConflict, findNetworkConflict } from './networkConflicts'
 
 // Tables that hold a singleton row (AppSettings), or that are root parents in
@@ -290,6 +291,60 @@ function normalizeSwitchManagement(rows: unknown[] | undefined): void {
   })
 }
 
+const isRow = (row: unknown): row is Record<string, unknown> => !!row && typeof row === 'object'
+const rowsOf = (rows: unknown[] | undefined) => Array.isArray(rows) ? rows.filter(isRow) : []
+const isIpv6Text = (value: unknown): boolean => typeof value === 'string' && looksLikeIpv6(value)
+
+/** True when `value` is already the stored form that `parse` would produce. */
+function isCanonical(value: unknown, parse: (text: string) => string): value is string {
+  try {
+    return typeof value === 'string' && parse(value) === value
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Address families (IPv6 pilot). Only sqlite-v2 may carry IPv6, and only labeled and in its
+ * stored form. Nothing is inferred or rewritten; malformed IPv4 text stays as it is.
+ */
+function validateAddressFamilies(data: DataPayload, isV2: boolean): void {
+  const siteIds = new Set(rowsOf(data.sites).map(site => site.id))
+  const vlanSites = new Map(rowsOf(data.vlans).map(vlan => [vlan.id, vlan.site_id]))
+  const ipv6Subnets = new Map<unknown, string>()
+  const seen = new Set<string>()
+  for (const n of rowsOf(data.networks)) {
+    const label = `network ${String(n.id)}`
+    if (!isV2 && n.address_family !== undefined && n.address_family !== 4) bad(`Backup rejected: ${label} is not IPv4, which needs schema "sqlite-v2".`)
+    if (isV2 && n.address_family !== 4 && n.address_family !== 6) bad(`Backup rejected: ${label} needs address_family 4 or 6.`)
+    if (n.address_family !== 6) {
+      if (isIpv6Text(n.subnet)) bad(`Backup rejected: ${label} has an IPv6 subnet but is not marked as IPv6.`)
+      continue
+    }
+    if (!isCanonical(n.subnet, parseIpv6Prefix)) bad(`Backup rejected: ${label} has no valid IPv6 prefix in canonical form.`)
+    if (n.gateway || (n.dns_servers && n.dns_servers !== '[]')) bad(`Backup rejected: ${label} has a gateway or DNS servers, which IPv6 networks do not support.`)
+    const vlanId = n.vlan_id ?? null
+    if (!siteIds.has(n.site_id)) bad(`Backup rejected: ${label} has an unknown site.`)
+    if (vlanId !== null && vlanSites.get(vlanId) !== n.site_id) bad(`Backup rejected: ${label} has a VLAN that does not belong to its site.`)
+    const key = JSON.stringify([n.site_id, vlanId, n.subnet])
+    if (seen.has(key)) bad(`Backup rejected: ${label} duplicates another network with ${n.subnet} in the same site and VLAN scope.`)
+    seen.add(key)
+    ipv6Subnets.set(n.id, n.subnet)
+  }
+  for (const a of rowsOf(data.ipAllocations)) {
+    const label = `IP allocation ${String(a.id)}`
+    const subnet = ipv6Subnets.get(a.network_id)
+    if (subnet === undefined) {
+      if (isIpv6Text(a.ip_address)) bad(`Backup rejected: ${label} has an IPv6 address outside an IPv6 network.`)
+    } else if (!isCanonical(a.ip_address, parseIpv6Address) || !isIpv6InPrefix(a.ip_address, subnet)) {
+      bad(`Backup rejected: ${label} has no canonical IPv6 address inside ${subnet}.`)
+    }
+  }
+  for (const r of rowsOf(data.ipRanges)) {
+    if (ipv6Subnets.has(r.network_id)) bad(`Backup rejected: IP range ${String(r.id)} belongs to an IPv6 network.`)
+  }
+}
+
 /**
  * Scoped network uniqueness: canonicalize subnets and reject duplicate
  * (site, VLAN scope, CIDR) networks and (network, ip) allocations before any
@@ -325,7 +380,7 @@ function hasPatchPanelData(data: DataPayload): boolean {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-function validatePayload(payload: unknown): { data: DataPayload } {
+function validatePayload(payload: unknown): { data: DataPayload, isV2: boolean } {
   if (!payload || typeof payload !== 'object') {
     throw createError({ statusCode: 400, message: 'Invalid payload: expected an object.' })
   }
@@ -334,13 +389,13 @@ function validatePayload(payload: unknown): { data: DataPayload } {
     throw createError({ statusCode: 400, message: 'Invalid payload: missing `data` object.' })
   }
   const schema = obj.schema
-  if (schema !== undefined && schema !== 'sqlite-v1') {
+  if (schema !== undefined && schema !== 'sqlite-v1' && schema !== 'sqlite-v2') {
     throw createError({
       statusCode: 400,
-      message: `Unsupported backup schema "${String(schema)}". Expected "sqlite-v1".`
+      message: `Unsupported backup schema "${String(schema)}". Expected "sqlite-v1" or "sqlite-v2".`
     })
   }
-  return { data: obj.data as DataPayload }
+  return { data: obj.data as DataPayload, isV2: schema === 'sqlite-v2' }
 }
 
 function assertUuidIds(rows: unknown[], table: string): void {
@@ -364,12 +419,13 @@ function assertUuidIds(rows: unknown[], table: string): void {
  * transaction — partial state is impossible.
  */
 export async function restoreAll(prisma: PrismaClient, payload: unknown, options: RestoreOptions = {}): Promise<RestoreResult> {
-  const { data } = validatePayload(payload)
+  const { data, isV2 } = validatePayload(payload)
   const users = normalizeUsers(data.users)
   const oidcConfig = normalizeOidcConfig(data.oidcConfig)
   data.settings = normalizeSettings(data.settings)
   data.customDeviceTypes = normalizeCustomDeviceTypes(data.customDeviceTypes)
   normalizeSwitchManagement(data.switches)
+  validateAddressFamilies(data, isV2)
   normalizeNetworks(data)
   const includesPatchPanels = hasPatchPanelData(data)
 

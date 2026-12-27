@@ -33,12 +33,16 @@ async function copySnapshot(file: string, cancelled: () => boolean): Promise<voi
   }
 }
 
-/** A private online SQLite snapshot lets slow downloads release the live database. */
+/**
+ * A private online SQLite snapshot lets slow downloads release the live database.
+ * `prepare` may read the snapshot and set response headers before the first byte.
+ */
 export async function sendSnapshotExport(
   event: H3Event,
   contentType: string,
   filename: string,
-  write: (snapshot: PrismaClient) => AsyncIterable<string>
+  write: (snapshot: PrismaClient) => AsyncIterable<string>,
+  prepare?: (snapshot: PrismaClient) => Promise<void>
 ): Promise<unknown> {
   if (activeExports >= MAX_ACTIVE_EXPORTS) {
     throw createError({ statusCode: 503, statusMessage: 'Too many active exports' })
@@ -54,6 +58,7 @@ export async function sendSnapshotExport(
     if (response?.destroyed) return
     snapshot = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: `file:${file}` }) })
 
+    await prepare?.(snapshot)
     setHeader(event, 'Cache-Control', 'no-store')
     setHeader(event, 'Content-Type', contentType)
     setHeader(event, 'Content-Disposition', `attachment; filename="${filename}"`)

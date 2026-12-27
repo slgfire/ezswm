@@ -1,7 +1,7 @@
 ## [Unreleased]
 
 ### Hinzugefügt
-- Spezifikation, Abnahmekriterien und erste Regressionstests für den IPv6-IPAM-Piloten. Bisher vorbereitet: Auswertung und Normalisierung, eine Datenbank-Migration für die Adressfamilie und Schutzprüfungen, die IPv4-Berechnungen unverändert lassen. IPv6-Netzwerke lassen sich anlegen, auflisten, öffnen, umbenennen und löschen, und einzelne Adressen lassen sich von Hand eintragen.
+- Spezifikation, Abnahmekriterien und erste Regressionstests für den IPv6-IPAM-Piloten. Bisher vorbereitet: Auswertung und Normalisierung, eine Datenbank-Migration für die Adressfamilie und Schutzprüfungen, die IPv4-Berechnungen unverändert lassen. IPv6-Netzwerke lassen sich anlegen, auflisten, öffnen, umbenennen und löschen, und einzelne Adressen lassen sich von Hand eintragen. Ein vollständiges Backup enthält IPv6 und nutzt dann das Format `sqlite-v2`, das ältere Versionen nicht wiederherstellen können; die Exporte pro Entität bleiben auf IPv4 beschränkt.
 - Projektlokales GitHub Spec Kit v1.5.0 (OpenCode-Befehle, Constitution, Vorlagen) und manueller Befehl `/ralph.review`; Ablauf in `.ai/SPEC_KIT_WORKFLOW.md`. Nur Prozess, keine App-Änderung.
 - Neue `TODO.md` im Projektroot: kurze zentrale Checkliste der offenen Aufgaben (Port-Miniatur in der Switch-Übersicht; drei gemeldete iPhone-UI-Fehler, deren Reproduktion und Behebung ausstehen) mit Links zur langfristigen Strategie. Nur Dokumentation, keine App-Änderung.
 
