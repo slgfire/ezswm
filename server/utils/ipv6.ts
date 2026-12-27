@@ -1,6 +1,6 @@
 import { isIPv6 } from 'node:net'
 
-export type Ipv6ErrorCode = 'IPV6_INVALID_PREFIX' | 'IPV6_INVALID_ADDRESS'
+export type Ipv6ErrorCode = 'IPV6_INVALID_PREFIX' | 'IPV6_INVALID_ADDRESS' | 'IPV6_NOT_SUPPORTED'
 
 /** Longest spelling without zone or embedded IPv4: 8 groups of 4 digits. */
 const MAX_ADDRESS_LENGTH = 39
@@ -12,11 +12,12 @@ const ALL_ONES = (1n << 128n) - 1n
 
 const MESSAGES: Record<Ipv6ErrorCode, string> = {
   IPV6_INVALID_PREFIX: 'Invalid IPv6 prefix',
-  IPV6_INVALID_ADDRESS: 'Invalid IPv6 address'
+  IPV6_INVALID_ADDRESS: 'Invalid IPv6 address',
+  IPV6_NOT_SUPPORTED: 'Not supported for IPv6 networks'
 }
 
-export function ipv6Error(code: Ipv6ErrorCode) {
-  return createError({ statusCode: 400, message: MESSAGES[code], data: { code } })
+export function ipv6Error(code: Ipv6ErrorCode, message = MESSAGES[code]) {
+  return createError({ statusCode: 400, message, data: { code } })
 }
 
 /** Numeric value of a plain IPv6 address, or null. Zone IDs and embedded IPv4 are not accepted. */

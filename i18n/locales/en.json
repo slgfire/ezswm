@@ -520,7 +520,7 @@
     "title": "Subnets",
     "description": "Manage subnets and review their address use.",
     "create": "Create Subnet",
-    "createDescription": "Add an IPv4 subnet, then link it to a VLAN and enter any gateway or DNS details.",
+    "createDescription": "Add an IPv4 or IPv6 subnet, then link it to a VLAN and enter any gateway or DNS details.",
     "detailDescription": "Review IP addresses, ranges, and address use for this subnet.",
     "edit": "Edit Subnet",
     "delete": "Delete Subnet",
@@ -537,6 +537,12 @@
       "noVlan": "No VLAN",
       "utilization": "Utilization",
       "excludeFromUtilization": "Exclude from dashboard utilization"
+    },
+    "ipv6": {
+      "detailDescription": "Review the documented addresses of this IPv6 subnet.",
+      "createHint": "IPv6 subnet: gateway and DNS servers are not recorded.",
+      "editHint": "Prefix and VLAN of an IPv6 subnet cannot be changed.",
+      "prefixFormat": "Must be a valid IPv6 prefix (e.g. 2001:db8:10::/64)"
     },
     "messages": {
       "created": "Subnet created successfully",

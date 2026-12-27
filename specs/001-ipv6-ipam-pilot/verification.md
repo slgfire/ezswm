@@ -129,7 +129,37 @@ Approved by the user as one block; worked in ID order. Run in a cloud container 
 - Extra, not the T075 gate: `pnpm lint` and `pnpm typecheck` passed; full `pnpm test`: 104 files, 1513 passed, 1 skipped.
 - Not run: build, e2e, Compose, manual checks. No IPv6 network can be created through the app yet.
 
-## Planned, not run (pilot feature checks; T001–T015 are recorded above)
+### T016–T030: User Story 1, create and view an IPv6 network
+
+Tests first (T016–T020): 39 of 48 new assertions failed before the implementation, all for the missing behavior (`Invalid CIDR notation` for every IPv6 prefix, no VLAN conflict, no `unsupported` marker, no `networks.ipv6` keys). `tests/helpers/h3Harness.ts` gained the four existing network routes; no existing suite was changed.
+
+Implementation notes and deviations:
+
+- **T021:** the IPv6 create rules live in `server/repositories/networkRepository.ts` instead of `server/validators/networkSchemas.ts`. Entity import and undo call the repository without the Zod schema, so one place covers every caller. Zod already strips a client `address_family` and passes the forbidden update keys on, so the validator needed no change.
+- **T022:** the 409 for a duplicate IPv6 prefix carries `data.code`; the IPv4 409 keeps its shipped shape without `data`.
+- **T023:** the four route files needed no change.
+- **T024:** the family is looked up separately, so the VLAN preview rows and the impact token keep their shipped shape.
+- **T028:** `compareSubnets` sorts IPv4 numerically as before, then IPv6 numerically.
+- **T029:** the "Add" button is hidden on IPv6 networks until US2.
+- Server errors are shown in English until US3 localizes them by `data.code`.
+
+| Check | Result |
+|---|---|
+| Full `vitest run` (includes the T030 focused suites) | 1594 passed, 1 skipped |
+| `pnpm lint`, `pnpm typecheck` | exit 0 |
+| Production build (web font providers disabled, fonts hosts are blocked here) | exit 0 |
+| E2E `ipv6-pilot`, repeated twice against that build | 4 passed |
+| E2E `crud-networks`, `crud-vlans`, `subnet-calculator`, `edit-behavior`, `saved-edit-guard`, `route-smoke` | all passed |
+| Stand on 127.0.0.1 with throwaway data (quickstart §5 steps 1–5) | create, list, reload, restart, `::/0`, duplicate message, German viewer session: as expected, no browser errors |
+
+Not run: the complete E2E suite, Compose, and the retained IPv4 data set of T001.
+
+Existing defects found on the way, present for IPv4 too and not changed here:
+
+- Create form: after a prefix error is corrected, the first click on Save is lost, because the vanishing error moves the button.
+- Detail page opened by slug: renaming the network saves, then reloads the old slug and shows "Not found".
+
+## Planned, not run (pilot feature checks; T001–T030 are recorded above)
 
 | Check | Reference | Why not run |
 |-------|-----------|-------------|

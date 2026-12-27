@@ -12,25 +12,25 @@
           <UBadge v-else-if="isHostRoute" variant="subtle" color="warning" size="xs">{{ $t('networks.infoBar.hostRoute') }}</UBadge>
         </div>
       </div>
-      <div class="h-8 w-px bg-neutral-200 dark:bg-neutral-700" />
+      <div v-if="!isIpv6" class="h-8 w-px bg-neutral-200 dark:bg-neutral-700" />
       <div v-if="network.gateway">
         <div class="text-[10px] uppercase tracking-wider text-muted">{{ $t('networks.infoBar.gateway') }}</div>
         <SharedCopyButton :value="network.gateway"><span class="font-mono text-sm font-semibold text-highlighted">{{ network.gateway }}</span></SharedCopyButton>
       </div>
       <div v-if="network.gateway" class="h-8 w-px bg-neutral-200 dark:bg-neutral-700" />
-      <div>
+      <div v-if="!isIpv6">
         <div class="text-[10px] uppercase tracking-wider text-muted">{{ $t('networks.infoBar.mask') }}</div>
         <SharedCopyButton :value="subnetInfo.mask"><span class="font-mono text-sm text-toned">{{ subnetInfo.mask }}</span></SharedCopyButton>
       </div>
-      <div class="h-8 w-px bg-neutral-200 dark:bg-neutral-700" />
-      <div>
+      <div v-if="!isIpv6" class="h-8 w-px bg-neutral-200 dark:bg-neutral-700" />
+      <div v-if="!isIpv6">
         <div class="text-[10px] uppercase tracking-wider text-muted">{{ $t('networks.infoBar.hosts') }}</div>
         <div class="text-sm font-semibold text-highlighted">{{ subnetInfo.usableHosts.toLocaleString() }}</div>
       </div>
       <div class="h-8 w-px bg-neutral-200 dark:bg-neutral-700" />
       <div>
         <div class="text-[10px] uppercase tracking-wider text-muted">{{ $t('networks.infoBar.allocated') }}</div>
-        <div class="text-sm font-semibold" :class="utilizationPercent > 80 ? 'text-red-500' : 'text-primary-500'">{{ allocationsCount }} <span class="text-xs font-normal text-muted">({{ utilizationPercent }}%)</span></div>
+        <div class="text-sm font-semibold" :class="utilizationPercent > 80 ? 'text-red-500' : 'text-primary-500'">{{ allocationsCount }} <span v-if="!isIpv6" class="text-xs font-normal text-muted">({{ utilizationPercent }}%)</span></div>
       </div>
       <div v-if="associatedVlan" class="h-8 w-px bg-neutral-200 dark:bg-neutral-700" />
       <div v-if="associatedVlan">
@@ -41,18 +41,18 @@
         </div>
       </div>
       <!-- Expand/collapse chevron -->
-      <div class="ml-auto flex items-center">
+      <div v-if="hasDetails" class="ml-auto flex items-center">
         <UIcon name="i-heroicons-chevron-down" :class="['h-4 w-4 text-muted transition-transform duration-200', showDetails ? 'rotate-180' : '']" />
       </div>
     </button>
 
     <!-- Expanded details -->
-    <div v-show="showDetails" class="border-t border-default px-5 py-3 space-y-3">
+    <div v-show="showDetails && hasDetails" class="border-t border-default px-5 py-3 space-y-3">
       <div v-if="network.description">
         <div class="text-[10px] uppercase tracking-wider text-muted">{{ $t('common.description') }}</div>
         <p class="mt-0.5 line-clamp-2 text-sm text-muted">{{ network.description }}</p>
       </div>
-      <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div v-if="!isIpv6" class="flex flex-wrap items-center gap-x-6 gap-y-2">
         <template v-if="isHostRoute">
           <div>
             <div class="text-[10px] uppercase tracking-wider text-muted">{{ $t('networks.infoBar.hostAddress') }}</div>
@@ -108,6 +108,10 @@ const props = defineProps<{
   showDetails: boolean
   formatDns: (servers: string[]) => string
 }>()
+
+// An IPv6 prefix has no mask, host count or broadcast address to show.
+const isIpv6 = computed(() => props.network.address_family === 6)
+const hasDetails = computed(() => !isIpv6.value || !!props.network.description)
 
 const emit = defineEmits<{ 'update:showDetails': [value: boolean] }>()
 </script>

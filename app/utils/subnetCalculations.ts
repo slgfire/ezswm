@@ -21,6 +21,8 @@ export interface SubnetInfo {
   totalHosts: number
   usableHosts: number
   prefix: number
+  /** Set for an IPv6 prefix: these calculations are IPv4 only. */
+  unsupported?: true
 }
 
 const ZEROED_SUBNET_INFO: SubnetInfo = {
@@ -38,6 +40,7 @@ const ZEROED_SUBNET_INFO: SubnetInfo = {
  */
 export function parseSubnetInfo(subnet: string): SubnetInfo {
   if (!subnet) return { ...ZEROED_SUBNET_INFO }
+  if (subnet.includes(':')) return { ...ZEROED_SUBNET_INFO, unsupported: true }
 
   const parts = subnet.split('/')
   if (parts.length !== 2) return { ...ZEROED_SUBNET_INFO }
@@ -68,6 +71,33 @@ export function parseSubnetInfo(subnet: string): SubnetInfo {
     usableHosts: Math.max(0, usableHosts),
     prefix,
   }
+}
+
+/**
+ * Rough check for the form: hex groups and a length up to 128. The server decides whether the
+ * prefix is valid and stores the canonical spelling.
+ */
+export function isIpv6PrefixText(value: string): boolean {
+  const match = /^[0-9a-f:]{2,39}\/(0|[1-9]\d{0,2})$/i.exec(value)
+  return !!match && Number(match[1]) <= 128
+}
+
+/** Fixed-width text of a canonical subnet, so text order is numeric order; IPv4 sorts before IPv6. */
+function subnetSortKey(subnet: string): string {
+  const [address = '', length = ''] = subnet.split('/')
+  const suffix = length.padStart(3, '0')
+  if (!address.includes(':')) return `4${address.split('.').map(part => part.padStart(3, '0')).join('')}${suffix}`
+  const [head = '', tail] = address.split('::')
+  const left = head ? head.split(':') : []
+  const right = tail ? tail.split(':') : []
+  const zeros = Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0')
+  return `6${[...left, ...zeros, ...right].map(group => group.padStart(4, '0')).join('')}${suffix}`
+}
+
+/** Orders subnets by address, then prefix length, with IPv4 before IPv6. */
+export function compareSubnets(a: string, b: string): number {
+  const [keyA, keyB] = [subnetSortKey(a), subnetSortKey(b)]
+  return keyA < keyB ? -1 : keyA > keyB ? 1 : 0
 }
 
 /**

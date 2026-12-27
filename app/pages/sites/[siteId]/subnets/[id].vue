@@ -6,7 +6,7 @@
         <UButton icon="i-heroicons-arrow-left" variant="ghost" size="sm" :to="`/sites/${siteId}/subnets`" />
         <div class="min-w-0">
           <h1 class="break-words text-xl font-bold">{{ network?.name || $t('common.loading') }}</h1>
-          <p class="mt-1 text-sm text-muted">{{ $t('networks.detailDescription') }}</p>
+          <p class="mt-1 text-sm text-muted">{{ $t(isIpv6 ? 'networks.ipv6.detailDescription' : 'networks.detailDescription') }}</p>
         </div>
       </div>
       <div v-if="network && canEditInfrastructure" class="flex items-center gap-1">
@@ -35,6 +35,7 @@
       />
 
       <NetworkUtilizationBar
+        v-if="!isIpv6"
         :utilization-percent="utilizationPercent"
         :dhcp-range-percent="dhcpRangePercent"
         :reserved-range-percent="reservedRangePercent"
@@ -68,7 +69,7 @@
                 />
               </UTooltip>
             </div>
-            <UButton v-if="canEditInfrastructure" icon="i-heroicons-plus" size="sm" @click="openAddPanel()">
+            <UButton v-if="canEditInfrastructure && !isIpv6" icon="i-heroicons-plus" size="sm" @click="openAddPanel()">
               {{ $t('common.add') }}
             </UButton>
           </div>
@@ -170,21 +171,24 @@
           <UFormField :label="$t('networks.fields.name')" name="name" required>
             <UInput v-model="editForm.name" required class="w-full" />
           </UFormField>
-          <UFormField :label="$t('networks.fields.subnet')" name="subnet" required>
-            <UInput v-model="editForm.subnet" required class="w-full" />
-          </UFormField>
-          <UFormField :label="$t('networks.fields.gateway')" name="gateway">
-            <UInput v-model="editForm.gateway" class="w-full" />
-          </UFormField>
-          <UFormField :label="$t('networks.fields.dnsServers')" name="dns_servers">
-            <UInput v-model="editDnsInput" placeholder="8.8.8.8, 8.8.4.4" class="w-full" />
-          </UFormField>
-          <UFormField :label="$t('networks.fields.vlan')" name="vlan_id">
-            <USelect v-model="editForm.vlan_id" :items="vlanOptions" class="w-full" />
-          </UFormField>
-          <UFormField :label="$t('networks.fields.excludeFromUtilization')" name="exclude_from_utilization">
-            <USwitch v-model="editForm.exclude_from_utilization" />
-          </UFormField>
+          <p v-if="isIpv6" class="text-sm text-muted">{{ $t('networks.ipv6.editHint') }}</p>
+          <template v-else>
+            <UFormField :label="$t('networks.fields.subnet')" name="subnet" required>
+              <UInput v-model="editForm.subnet" required class="w-full" />
+            </UFormField>
+            <UFormField :label="$t('networks.fields.gateway')" name="gateway">
+              <UInput v-model="editForm.gateway" class="w-full" />
+            </UFormField>
+            <UFormField :label="$t('networks.fields.dnsServers')" name="dns_servers">
+              <UInput v-model="editDnsInput" placeholder="8.8.8.8, 8.8.4.4" class="w-full" />
+            </UFormField>
+            <UFormField :label="$t('networks.fields.vlan')" name="vlan_id">
+              <USelect v-model="editForm.vlan_id" :items="vlanOptions" class="w-full" />
+            </UFormField>
+            <UFormField :label="$t('networks.fields.excludeFromUtilization')" name="exclude_from_utilization">
+              <USwitch v-model="editForm.exclude_from_utilization" />
+            </UFormField>
+          </template>
           <UFormField :label="$t('common.description')" name="description">
             <UTextarea v-model="editForm.description" :rows="3" class="w-full" />
           </UFormField>
@@ -499,6 +503,8 @@ const rangeTypeOptions = computed(() => [
 ])
 
 
+// Ranges, utilization, the address map and suggested addresses exist for IPv4 only.
+const isIpv6 = computed(() => network.value?.address_family === 6)
 const subnetInfo = computed(() => parseSubnetInfo(network.value?.subnet ?? ''))
 
 const isPointToPoint = computed(() => subnetInfo.value.prefix === 31)
@@ -543,9 +549,9 @@ const unifiedList = computed<UnifiedRow[]>(() => {
     rows.push({ key: 'bc', kind: 'fixed', sortIp: ipToLong(info.broadcast), ip: info.broadcast, label: bcLabel })
   }
 
-  // Allocation rows
+  // Allocation rows; IPv6 rows keep the order of the server
   for (const a of allocations.value) {
-    rows.push({ key: `alloc-${a.id}`, kind: 'allocation', sortIp: ipToLong(a.ip_address), data: a })
+    rows.push({ key: `alloc-${a.id}`, kind: 'allocation', sortIp: isIpv6.value ? 0 : ipToLong(a.ip_address), data: a })
   }
 
   // Range rows
@@ -663,6 +669,7 @@ function validate(state: typeof editForm.value) {
   if (!state.name?.trim()) {
     errors.push({ name: 'name', message: t('networks.validation.nameRequired') })
   }
+  if (isIpv6.value) return errors
   if (!state.subnet?.trim()) {
     errors.push({ name: 'subnet', message: t('networks.validation.subnetRequired') })
   } else if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\/\d{1,2}$/.test(state.subnet.trim())) {
@@ -683,12 +690,15 @@ async function onSave() {
     const dnsServers = editDnsInput.value ? editDnsInput.value.split(',').map((s: string) => s.trim()).filter(Boolean) : []
     await updateNetwork(networkId, {
       name: editForm.value.name.trim(),
-      subnet: editForm.value.subnet.trim(),
-      gateway: editForm.value.gateway.trim() || undefined,
-      dns_servers: dnsServers,
-      vlan_id: editForm.value.vlan_id === '_none' ? null : editForm.value.vlan_id,
       description: editForm.value.description.trim() || undefined,
-      exclude_from_utilization: editForm.value.exclude_from_utilization
+      // The server refuses these fields on an IPv6 network, even unchanged.
+      ...(isIpv6.value ? {} : {
+        subnet: editForm.value.subnet.trim(),
+        gateway: editForm.value.gateway.trim() || undefined,
+        dns_servers: dnsServers,
+        vlan_id: editForm.value.vlan_id === '_none' ? null : editForm.value.vlan_id,
+        exclude_from_utilization: editForm.value.exclude_from_utilization
+      })
     }, siteId.value)
     if (generation !== permissionGeneration || !canEditInfrastructure.value || network.value?.id !== targetId || !editing.value) return
     toast.add({ title: t('networks.messages.updated'), color: 'success' })

@@ -257,11 +257,6 @@ function ipToNum(ip: string): number {
   return ((parts[0]! << 24) | (parts[1]! << 16) | (parts[2]! << 8) | parts[3]!) >>> 0
 }
 
-function subnetToNum(subnet: string): [number, number] {
-  const [ip, prefix] = subnet.split('/')
-  return [ipToNum(ip!), parseInt(prefix || '0', 10)]
-}
-
 const sortedItems = computed(() => {
   const list = [...filteredItems.value]
   list.sort((a, b) => {
@@ -273,9 +268,7 @@ const sortedItems = computed(() => {
       if (!va) return 1
       if (!vb) return -1
       if (field === 'subnet') {
-        const [ipA, prefA] = subnetToNum(va)
-        const [ipB, prefB] = subnetToNum(vb)
-        const diff = ipA - ipB || prefA - prefB
+        const diff = compareSubnets(va, vb)
         return sortAsc.value ? diff : -diff
       }
       const diff = ipToNum(va) - ipToNum(vb)

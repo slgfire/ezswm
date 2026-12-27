@@ -1,6 +1,6 @@
 # Data Model: IPv6 IPAM Pilot
 
-Planned design; the network column, triggers and family guards are applied (T008-T015). Decisions and alternatives: `research.md`.
+Planned design; the network column, triggers and family guards are applied (T008-T015), and network create, read and edit (T016-T030). Decisions and alternatives: `research.md`.
 
 ## Network (changed)
 

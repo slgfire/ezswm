@@ -26,12 +26,13 @@
               <UInput v-model="form.name" :placeholder="$t('networks.fields.name')" class="w-full" />
             </UFormField>
             <UFormField :label="$t('networks.fields.subnet')" name="subnet" required>
-              <UInput v-model="form.subnet" placeholder="10.0.1.0/24" class="w-full" />
+              <UInput v-model="form.subnet" placeholder="10.0.1.0/24, 2001:db8:10::/64" class="w-full" />
             </UFormField>
-            <UFormField :label="$t('networks.fields.gateway')">
+            <p v-if="isIpv6" class="text-sm text-muted md:col-span-2">{{ $t('networks.ipv6.createHint') }}</p>
+            <UFormField v-if="!isIpv6" :label="$t('networks.fields.gateway')">
               <UInput v-model="form.gateway" placeholder="10.0.1.1" class="w-full" />
             </UFormField>
-            <UFormField :label="$t('networks.fields.dnsServers')">
+            <UFormField v-if="!isIpv6" :label="$t('networks.fields.dnsServers')">
               <UInput v-model="dnsInput" placeholder="8.8.8.8, 8.8.4.4" class="w-full" />
               <template #hint>
                 <span class="text-xs text-muted">{{ $t('networks.validation.commaSeparated') }}</span>
@@ -113,6 +114,9 @@ const form = ref({
   description: ''
 })
 
+// The prefix decides the family; gateway and DNS do not exist for IPv6.
+const isIpv6 = computed(() => form.value.subnet.includes(':'))
+
 const dirtyTracker = computed(() => ({ ...form.value, dnsInput: dnsInput.value }))
 const { clearDirty } = useUnsavedChanges(dirtyTracker)
 
@@ -131,6 +135,8 @@ function validate(state: typeof form.value) {
   }
   if (!state.subnet?.trim()) {
     errors.push({ name: 'subnet', message: t('networks.validation.subnetRequired') })
+  } else if (isIpv6.value) {
+    if (!isIpv6PrefixText(state.subnet.trim())) errors.push({ name: 'subnet', message: t('networks.ipv6.prefixFormat') })
   } else if (!state.subnet.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\/\d{1,2}$/)) {
     errors.push({ name: 'subnet', message: t('networks.validation.subnetFormat') })
   }
@@ -151,8 +157,7 @@ async function onSubmit() {
     const body: Record<string, unknown> = {
       name: form.value.name.trim(),
       subnet: form.value.subnet.trim(),
-      gateway: form.value.gateway.trim() || undefined,
-      dns_servers: parseDns(),
+      ...(isIpv6.value ? {} : { gateway: form.value.gateway.trim() || undefined, dns_servers: parseDns() }),
       vlan_id: form.value.vlan_id || undefined,
       description: form.value.description.trim() || undefined
     }

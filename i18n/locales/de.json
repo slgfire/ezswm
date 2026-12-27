@@ -520,7 +520,7 @@
     "title": "Subnetze",
     "description": "Verwalten Sie Subnetze und prüfen Sie deren IP-Auslastung.",
     "create": "Subnetz erstellen",
-    "createDescription": "Legen Sie ein IPv4-Subnetz an und ergänzen Sie bei Bedarf VLAN, Gateway und DNS.",
+    "createDescription": "Legen Sie ein IPv4- oder IPv6-Subnetz an und ergänzen Sie bei Bedarf VLAN, Gateway und DNS.",
     "detailDescription": "Prüfen Sie IP-Adressen, Bereiche und Auslastung dieses Subnetzes.",
     "edit": "Subnetz bearbeiten",
     "delete": "Subnetz löschen",
@@ -537,6 +537,12 @@
       "noVlan": "Kein VLAN",
       "utilization": "Auslastung",
       "excludeFromUtilization": "Von Dashboard-Auslastung ausschließen"
+    },
+    "ipv6": {
+      "detailDescription": "Prüfen Sie die dokumentierten Adressen dieses IPv6-Subnetzes.",
+      "createHint": "IPv6-Subnetz: Gateway und DNS-Server werden nicht erfasst.",
+      "editHint": "Präfix und VLAN eines IPv6-Subnetzes lassen sich nicht ändern.",
+      "prefixFormat": "Muss ein gültiges IPv6-Präfix sein (z. B. 2001:db8:10::/64)"
     },
     "messages": {
       "created": "Subnetz erfolgreich erstellt",
