@@ -1,12 +1,12 @@
 <template>
-  <USlideover v-model:open="openModel">
+  <USlideover v-model:open="openModel" :ui="isIpv6 && editTarget ? { header: 'pe-14 sm:pe-14' } : undefined">
     <template #title>
-      <div v-if="readonly && editTarget" class="flex items-center gap-2">
+      <div v-if="readonly && editTarget" class="flex items-center gap-2" :class="{ 'flex-wrap': isIpv6 }">
         <span>{{ $t('networks.allocations.title') }}</span>
-        <code class="font-mono text-sm">{{ editTarget.ip_address }}</code>
+        <code class="font-mono text-sm" :class="{ 'break-all': isIpv6 }">{{ editTarget.ip_address }}</code>
       </div>
-      <div v-else-if="editTarget" class="flex items-center gap-2">
-        <code class="font-mono text-sm">{{ editTarget.ip_address }}</code>
+      <div v-else-if="editTarget" class="flex items-center gap-2" :class="{ 'flex-wrap': isIpv6 }">
+        <code class="font-mono text-sm" :class="{ 'break-all': isIpv6 }">{{ editTarget.ip_address }}</code>
         <span v-if="editTarget.hostname" class="text-sm text-muted">{{ editTarget.hostname }}</span>
       </div>
       <span v-else>{{ $t('common.add') }}</span>
@@ -19,7 +19,7 @@
     </template>
 
     <template #body>
-      <!-- Mode toggle (only for new entries, hide range option for /31 and /32) -->
+      <!-- Mode toggle (only for new entries, hide range option for /31, /32 and IPv6) -->
       <div v-if="!editTarget && !readonly" class="mb-4 flex items-center gap-1">
         <button
           class="px-2.5 py-1 text-xs font-medium rounded border transition-colors"
@@ -29,7 +29,7 @@
           @click="modeModel = 'ip'"
         >{{ $t('networks.unified.addIp') }}</button>
         <button
-          v-if="!isSpecialNet"
+          v-if="!isSpecialNet && !isIpv6"
           class="px-2.5 py-1 text-xs font-medium rounded border transition-colors"
           :class="modeModel === 'range'
             ? 'bg-primary-500/20 border-primary-500/50 text-primary-400'
@@ -72,8 +72,8 @@
 
       <!-- IP Address form -->
       <form v-else-if="!readonly && modeModel === 'ip'" class="space-y-4" @submit.prevent="submitAllocation">
-        <UFormField :label="$t('networks.allocations.fields.ipAddress')" required>
-          <UInput v-model="allocForm.ip_address" placeholder="10.0.1.10" required :color="error ? 'error' : undefined" class="w-full" />
+        <UFormField :label="$t('networks.allocations.fields.ipAddress')" :help="isIpv6 && editTarget ? $t('networks.ipv6.addressEditHint') : undefined" required>
+          <UInput v-model="allocForm.ip_address" :placeholder="isIpv6 ? '2001:db8:10::10' : '10.0.1.10'" :disabled="isIpv6 && !!editTarget" required :color="error ? 'error' : undefined" class="w-full" />
         </UFormField>
         <UFormField :label="$t('networks.allocations.fields.hostname')">
           <UInput v-model="allocForm.hostname" class="w-full" />
@@ -137,6 +137,7 @@ const props = defineProps<{
   error: string
   saving: boolean
   isSpecialNet: boolean
+  isIpv6?: boolean
   deviceTypeOptions: { label: string; value: string }[]
   deviceTypesReady: boolean
   allocStatusOptions: { label: string; value: string }[]

@@ -2,6 +2,7 @@ import { networkRepository } from '../../../repositories/networkRepository'
 import { ipAllocationRepository } from '../../../repositories/ipAllocationRepository'
 import { ipRangeRepository } from '../../../repositories/ipRangeRepository'
 import { parseSubnet } from '../../../utils/ipv4'
+import { assertIpv4Network } from '../../../utils/ipv6'
 
 export default defineEventHandler(async (event) => {
   const id = event.context.params?.id
@@ -15,6 +16,7 @@ export default defineEventHandler(async (event) => {
   if (!network) {
     throw createError({ statusCode: 404, statusMessage: 'Network not found' })
   }
+  assertIpv4Network(network)
 
   const subnetInfo = parseSubnet(network.subnet)
   const allocations = await ipAllocationRepository.list(network.id)

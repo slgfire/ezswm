@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@prisma/client'
+import type { H3Event } from 'h3'
 import { exportRows, jsonExportArray, sendSnapshotExport } from '../../utils/snapshotExport'
 import { getAuthContext } from '../../utils/requireAdmin'
 
@@ -42,18 +43,27 @@ async function* loadEntity(db: PrismaClient, type: EntityType): AsyncGenerator<R
       for await (const { is_favorite: _f, ...row } of exportRows(page => db.vlan.findMany({ ...page, orderBy: byId }))) yield row
       return
     case 'networks':
-      for await (const { dns_servers, is_favorite: _f, ...row } of exportRows(page => db.network.findMany({ ...page, orderBy: byId }))) {
+      for await (const { dns_servers, is_favorite: _f, address_family: _a, ...row } of exportRows(page => db.network.findMany({ ...page, where: { address_family: 4 }, orderBy: byId }))) {
         yield { ...row, dns_servers: JSON.parse(dns_servers) }
       }
       return
     case 'allocations':
-      yield* exportRows(page => db.ipAllocation.findMany({ ...page, orderBy: byId }))
+      yield* exportRows(page => db.ipAllocation.findMany({ ...page, where: { network: { address_family: 4 } }, orderBy: byId }))
       return
     case 'templates':
       for await (const { units, ...row } of exportRows(page => db.layoutTemplate.findMany({ ...page, orderBy: byId }))) {
         yield { ...row, units: JSON.parse(units) }
       }
   }
+}
+
+/** These exports stay IPv4 only; the full backup is the complete copy. A header says what is missing. */
+async function reportOmittedIpv6(event: H3Event, db: PrismaClient, type: EntityType): Promise<void> {
+  if (type !== 'networks' && type !== 'allocations') return
+  const networks = await db.network.count({ where: { address_family: 6 } })
+  const allocations = await db.ipAllocation.count({ where: { network: { address_family: 6 } } })
+  if ((type === 'networks' ? networks : allocations) === 0) return
+  setHeader(event, 'X-Export-Omitted-IPv6', `networks=${networks},allocations=${allocations}`)
 }
 
 export default defineEventHandler(async (event) => {
@@ -86,5 +96,5 @@ export default defineEventHandler(async (event) => {
       }
     })()
     return format === 'csv' ? csvExport(rows, headers) : jsonExportArray(rows)
-  })
+  }, db => reportOmittedIpv6(event, db, type))
 })

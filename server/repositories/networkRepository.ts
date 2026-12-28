@@ -3,6 +3,7 @@ import type { Prisma, PrismaClient } from '@prisma/client'
 import { prisma } from '../db/client'
 import type { Network } from '../../types/network'
 import { isValidCIDR, isValidIPv4, isIPInSubnet, canonicalizeCIDR } from '../utils/ipv4'
+import { ipv6Error, parseIpv6Prefix } from '../utils/ipv6'
 import { slugify, resolveSlugCollision } from '../utils/slugify'
 import { resolveSiteIdToUuid } from '../utils/resolveSiteParam'
 
@@ -13,6 +14,7 @@ interface NetworkRow {
   name: string
   vlan_id: string | null
   subnet: string
+  address_family?: number
   gateway: string | null
   dns_servers: string
   description: string | null
@@ -30,6 +32,7 @@ function rowToNetwork(row: NetworkRow): Network {
     name: row.name,
     vlan_id: row.vlan_id ?? undefined,
     subnet: row.subnet,
+    ...(row.address_family === 6 ? { address_family: 6 as const } : {}),
     gateway: row.gateway ?? undefined,
     dns_servers: JSON.parse(row.dns_servers) as string[],
     description: row.description ?? undefined,
@@ -62,6 +65,28 @@ function validateNetworkInputs(data: { subnet?: string; gateway?: string | null;
   }
 }
 
+/** Fields an IPv6 network cannot change; their presence is refused, not ignored. */
+const IPV6_FIXED_FIELDS = ['subnet', 'site_id', 'vlan_id', 'gateway', 'dns_servers'] as const
+
+function rejectIpv6FixedFields(data: Partial<Network>) {
+  const present = IPV6_FIXED_FIELDS.filter(field => data[field] !== undefined)
+  if (present.length > 0) {
+    throw ipv6Error('IPV6_NOT_SUPPORTED', `Cannot be changed on an IPv6 network: ${present.join(', ')}`)
+  }
+}
+
+/** IPv6 create rules; returns the canonical prefix. */
+async function validateIpv6Create(data: Pick<Network, 'subnet' | 'gateway' | 'dns_servers' | 'vlan_id'>, siteId: string): Promise<string> {
+  const subnet = parseIpv6Prefix(data.subnet)
+  if (data.gateway || data.dns_servers?.length) {
+    throw ipv6Error('IPV6_NOT_SUPPORTED', 'Gateway and DNS servers are not supported for IPv6 networks')
+  }
+  if (data.vlan_id != null && !await prisma.vlan.findFirst({ where: { id: data.vlan_id, site_id: siteId } })) {
+    throw createError({ statusCode: 400, message: 'VLAN does not belong to this site' })
+  }
+  return subnet
+}
+
 /** True when a (possibly Prisma/driver-wrapped) error carries a write-guard trigger token. */
 export function hasConflictToken(err: unknown, token: 'NETWORK_SUBNET_CONFLICT' | 'IP_ALLOCATION_CONFLICT', depth = 0): boolean {
   if (err == null || depth > 5) return false
@@ -73,12 +98,14 @@ export function hasConflictToken(err: unknown, token: 'NETWORK_SUBNET_CONFLICT' 
   return hasConflictToken(e.cause, token, depth + 1)
 }
 
-export function networkConflictError(name?: string) {
+export function networkConflictError(name?: string, isIpv6 = false) {
   return createError({
     statusCode: 409,
     message: name
       ? `A network with the same subnet already exists in this site and VLAN scope: ${name}`
-      : 'A network with the same subnet already exists in this site and VLAN scope'
+      : 'A network with the same subnet already exists in this site and VLAN scope',
+    // IPv4 responses keep their shipped shape without data.
+    ...(isIpv6 ? { data: { code: 'NETWORK_SUBNET_CONFLICT' } } : {})
   })
 }
 
@@ -99,11 +126,11 @@ export async function findScopedSubnetClash(
   return candidates.find(n => isValidCIDR(n.subnet) && canonicalizeCIDR(n.subnet) === canon)?.name ?? null
 }
 
-async function mapNetworkConflict<T>(fn: () => Promise<T>): Promise<T> {
+async function mapNetworkConflict<T>(fn: () => Promise<T>, isIpv6 = false): Promise<T> {
   try {
     return await fn()
   } catch (err) {
-    if (hasConflictToken(err, 'NETWORK_SUBNET_CONFLICT')) throw networkConflictError()
+    if (hasConflictToken(err, 'NETWORK_SUBNET_CONFLICT')) throw networkConflictError(undefined, isIpv6)
     throw err
   }
 }
@@ -223,13 +250,16 @@ export const networkRepository = {
   },
 
   async create(data: Omit<Network, 'id' | 'slug' | 'created_at' | 'updated_at' | 'is_favorite' | 'exclude_from_utilization'> & { slug?: string; exclude_from_utilization?: boolean }): Promise<Network> {
-    validateNetworkInputs(data)
+    const isIpv6 = data.subnet.includes(':')
+    if (!isIpv6) validateNetworkInputs(data)
     // `site_id` from the request body may arrive as a UUID *or* a slug since
     // the URL-driven create forms use slug-shaped route params.
     const siteUuid = await resolveSiteIdToUuid(data.site_id)
-    const subnet = canonicalizeCIDR(data.subnet)
-    const clashName = await findScopedSubnetClash(siteUuid, data.vlan_id ?? null, subnet)
-    if (clashName) throw networkConflictError(clashName)
+    const subnet = isIpv6 ? await validateIpv6Create(data, siteUuid) : canonicalizeCIDR(data.subnet)
+    const clashName = isIpv6
+      ? (await prisma.network.findFirst({ where: { site_id: siteUuid, vlan_id: data.vlan_id ?? null, subnet, address_family: 6 } }))?.name
+      : await findScopedSubnetClash(siteUuid, data.vlan_id ?? null, subnet)
+    if (clashName) throw networkConflictError(clashName, isIpv6)
     const desired = data.slug ? slugify(data.slug) : slugify(data.name)
     const slug = await uniqueNetworkSlug(siteUuid, desired)
 
@@ -242,6 +272,7 @@ export const networkRepository = {
         name: data.name,
         vlan_id: data.vlan_id ?? null,
         subnet,
+        address_family: isIpv6 ? 6 : 4,
         gateway: data.gateway ?? null,
         dns_servers: JSON.stringify(data.dns_servers ?? []),
         description: data.description ?? null,
@@ -250,7 +281,7 @@ export const networkRepository = {
         created_at: now,
         updated_at: now
       }
-    }))
+    }), isIpv6)
     return rowToNetwork(row)
   },
 
@@ -274,7 +305,8 @@ export const networkRepository = {
     }
     const id = current.id
 
-    validateNetworkInputs(data, current.subnet)
+    if (current.address_family === 6) rejectIpv6FixedFields(data)
+    else validateNetworkInputs(data, current.subnet)
 
     const nextSubnet = data.subnet !== undefined ? canonicalizeCIDR(data.subnet) : undefined
     const nextVlan = data.vlan_id !== undefined ? (data.vlan_id ?? null) : current.vlan_id

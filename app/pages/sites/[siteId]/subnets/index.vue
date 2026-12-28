@@ -83,7 +83,7 @@
             <div class="min-w-0 flex-1 py-3 pl-4">
               <div class="flex items-center gap-2">
                 <span class="text-base font-semibold text-highlighted">{{ net.name }}</span>
-                <code class="rounded bg-primary-50 px-2 py-0.5 text-sm font-medium text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">{{ net.subnet }}</code>
+                <code class="rounded bg-primary-50 px-2 py-0.5 text-sm font-medium text-primary-600 dark:bg-primary-500/10 dark:text-primary-400" :class="{ 'min-w-0 break-all': net.address_family === 6 }">{{ net.subnet }}</code>
               </div>
               <div class="mt-0.5 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
                 <span v-if="net.gateway" class="flex items-center gap-1 font-mono">
@@ -257,11 +257,6 @@ function ipToNum(ip: string): number {
   return ((parts[0]! << 24) | (parts[1]! << 16) | (parts[2]! << 8) | parts[3]!) >>> 0
 }
 
-function subnetToNum(subnet: string): [number, number] {
-  const [ip, prefix] = subnet.split('/')
-  return [ipToNum(ip!), parseInt(prefix || '0', 10)]
-}
-
 const sortedItems = computed(() => {
   const list = [...filteredItems.value]
   list.sort((a, b) => {
@@ -273,9 +268,7 @@ const sortedItems = computed(() => {
       if (!va) return 1
       if (!vb) return -1
       if (field === 'subnet') {
-        const [ipA, prefA] = subnetToNum(va)
-        const [ipB, prefB] = subnetToNum(vb)
-        const diff = ipA - ipB || prefA - prefB
+        const diff = compareSubnets(va, vb)
         return sortAsc.value ? diff : -diff
       }
       const diff = ipToNum(va) - ipToNum(vb)

@@ -520,7 +520,7 @@
     "title": "Subnetze",
     "description": "Verwalten Sie Subnetze und prüfen Sie deren IP-Auslastung.",
     "create": "Subnetz erstellen",
-    "createDescription": "Legen Sie ein IPv4-Subnetz an und ergänzen Sie bei Bedarf VLAN, Gateway und DNS.",
+    "createDescription": "Legen Sie ein IPv4- oder IPv6-Subnetz an und ergänzen Sie bei Bedarf VLAN, Gateway und DNS.",
     "detailDescription": "Prüfen Sie IP-Adressen, Bereiche und Auslastung dieses Subnetzes.",
     "edit": "Subnetz bearbeiten",
     "delete": "Subnetz löschen",
@@ -537,6 +537,23 @@
       "noVlan": "Kein VLAN",
       "utilization": "Auslastung",
       "excludeFromUtilization": "Von Dashboard-Auslastung ausschließen"
+    },
+    "ipv6": {
+      "detailDescription": "Prüfen Sie die dokumentierten Adressen dieses IPv6-Subnetzes.",
+      "createHint": "IPv6-Subnetz: Gateway und DNS-Server werden nicht erfasst.",
+      "editHint": "Präfix und VLAN eines IPv6-Subnetzes lassen sich nicht ändern.",
+      "chooseNetwork": "Wählen Sie das IPv6-Subnetz für diese Adresse.",
+      "addressEditHint": "Adresse und Subnetz eines IPv6-Eintrags lassen sich nicht ändern.",
+      "prefixFormat": "Muss ein gültiges IPv6-Präfix sein (z. B. 2001:db8:10::/64)",
+      "errors": {
+        "IPV6_INVALID_PREFIX": "Kein gültiges IPv6-Präfix. Beispiel: 2001:db8:10::/64",
+        "IPV6_INVALID_ADDRESS": "Keine gültige IPv6-Adresse. Beispiel: 2001:db8:10::10",
+        "ADDRESS_OUTSIDE_NETWORK": "Die Adresse liegt außerhalb dieses Subnetzes.",
+        "ADDRESS_FAMILY_MISMATCH": "IPv4-Adressen gehören in IPv4-Subnetze, IPv6-Adressen in IPv6-Subnetze.",
+        "NETWORK_SUBNET_CONFLICT": "Dieses IPv6-Präfix gibt es an diesem Standort und in diesem VLAN bereits.",
+        "IP_ALLOCATION_CONFLICT": "Diese Adresse ist in diesem Subnetz bereits eingetragen.",
+        "IPV6_NOT_SUPPORTED": "Das ist für IPv6-Subnetze nicht verfügbar."
+      }
     },
     "messages": {
       "created": "Subnetz erfolgreich erstellt",

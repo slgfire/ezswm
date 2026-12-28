@@ -54,9 +54,10 @@ export default defineEventHandler(async (event): Promise<DashboardStats> => {
   })
   const sumPorts = (key: 'up' | 'down' | 'disabled') => switchPorts.reduce((sum, sw) => sum + sw[key], 0)
 
-  // Network utilization
+  // Network utilization (IPv4 only; IPv6 networks have none, but are counted as networks)
+  const ipv4Networks = networks.filter(n => n.address_family !== 6)
   const vlanMap = new Map(vlans.map(v => [v.id, v]))
-  const networkUtilization = networks
+  const networkUtilization = ipv4Networks
     .filter(n => !n.exclude_from_utilization)
     .map(n => {
     const info = parseSubnet(n.subnet)
@@ -124,7 +125,7 @@ export default defineEventHandler(async (event): Promise<DashboardStats> => {
       vlans: vlans.length,
       networks: networks.length,
       allocations: allocations.filter(a => selectedNetworkIds.has(a.network_id)).length,
-      addresses: networks.reduce((sum, n) => sum + parseSubnet(n.subnet).usable_hosts, 0)
+      addresses: ipv4Networks.reduce((sum, n) => sum + parseSubnet(n.subnet).usable_hosts, 0)
     },
     portStatus: { up: sumPorts('up'), down: sumPorts('down'), disabled: sumPorts('disabled') },
     switchPorts,

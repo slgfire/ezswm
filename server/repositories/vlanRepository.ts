@@ -60,15 +60,26 @@ export function vlanImpactToken(impact: VlanDeleteImpact): string {
 async function findVlanDeleteConflicts(db: PrismaClient | Prisma.TransactionClient, id: string, own: Array<{ id: string, name: string, subnet: string, site_id: string }>) {
   const conflicts: VlanDeleteConflict[] = []
   if (own.length === 0) return conflicts
+  // The family stays out of the preview rows: they are part of the shipped payload and impact token.
+  const ipv6 = new Set((await db.network.findMany({
+    where: { site_id: { in: [...new Set(own.map(n => n.site_id))] }, address_family: 6 },
+    select: { id: true }
+  })).map(n => n.id))
+  const canonicalSubnet = (n: { id: string, subnet: string }) =>
+    ipv6.has(n.id) ? n.subnet : isValidCIDR(n.subnet) ? canonicalizeCIDR(n.subnet) : null
   const untagged = await db.network.findMany({
     where: { site_id: { in: [...new Set(own.map(n => n.site_id))] }, vlan_id: null },
     select: { id: true, name: true, subnet: true, site_id: true }
   })
   const seen = new Map<string, string>()
-  for (const n of untagged) if (isValidCIDR(n.subnet)) seen.set(`${n.site_id}\u0000${canonicalizeCIDR(n.subnet)}`, n.id)
+  for (const n of untagged) {
+    const subnet = canonicalSubnet(n)
+    if (subnet) seen.set(`${n.site_id}\u0000${subnet}`, n.id)
+  }
   for (const n of own) {
-    if (!isValidCIDR(n.subnet)) continue
-    const key = `${n.site_id}\u0000${canonicalizeCIDR(n.subnet)}`
+    const subnet = canonicalSubnet(n)
+    if (!subnet) continue
+    const key = `${n.site_id}\u0000${subnet}`
     if (seen.has(key)) {
       if (conflicts.length < 5) conflicts.push({ id: n.id, name: n.name.slice(0, 80), subnet: n.subnet })
     } else {

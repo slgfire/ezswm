@@ -3,6 +3,7 @@ import type { Prisma, PrismaClient } from '@prisma/client'
 import { prisma } from '../db/client'
 import type { IPRange } from '../../types/ipRange'
 import { isValidIPv4, isIPInSubnet, ipToLong, doRangesOverlap, subnetRangeError } from '../utils/ipv4'
+import { assertIpv4Network } from '../utils/ipv6'
 import { deleteImpactToken, type DeleteOutcome } from '../utils/deleteImpact'
 
 interface RangeRow {
@@ -66,6 +67,7 @@ export const ipRangeRepository = {
     if (!network) {
       throw createError({ statusCode: 404, message: 'Network not found' })
     }
+    assertIpv4Network(network)
 
     const prefix = parseInt(network.subnet.split('/')[1] || '0', 10)
     if (prefix >= 31 && data.type === 'dhcp') {
@@ -121,6 +123,8 @@ export const ipRangeRepository = {
     if (!current) {
       throw createError({ statusCode: 404, message: 'IP range not found' })
     }
+    const network = await prisma.network.findUnique({ where: { id: current.network_id } })
+    if (network) assertIpv4Network(network)
 
     const startIp = data.start_ip || current.start_ip
     const endIp = data.end_ip || current.end_ip
@@ -135,7 +139,6 @@ export const ipRangeRepository = {
       throw createError({ statusCode: 400, message: 'Start IP must be less than or equal to end IP' })
     }
 
-    const network = await prisma.network.findUnique({ where: { id: current.network_id } })
     if (network) {
       if (!isIPInSubnet(startIp, network.subnet)) {
         throw createError({ statusCode: 400, message: subnetRangeError(startIp, network.subnet) })

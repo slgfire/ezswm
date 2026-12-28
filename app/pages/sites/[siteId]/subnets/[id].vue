@@ -6,7 +6,7 @@
         <UButton icon="i-heroicons-arrow-left" variant="ghost" size="sm" :to="`/sites/${siteId}/subnets`" />
         <div class="min-w-0">
           <h1 class="break-words text-xl font-bold">{{ network?.name || $t('common.loading') }}</h1>
-          <p class="mt-1 text-sm text-muted">{{ $t('networks.detailDescription') }}</p>
+          <p class="mt-1 text-sm text-muted">{{ $t(isIpv6 ? 'networks.ipv6.detailDescription' : 'networks.detailDescription') }}</p>
         </div>
       </div>
       <div v-if="network && canEditInfrastructure" class="flex items-center gap-1">
@@ -35,6 +35,7 @@
       />
 
       <NetworkUtilizationBar
+        v-if="!isIpv6"
         :utilization-percent="utilizationPercent"
         :dhcp-range-percent="dhcpRangePercent"
         :reserved-range-percent="reservedRangePercent"
@@ -111,8 +112,8 @@
 
             <!-- Allocation rows -->
             <template v-else-if="row.kind === 'allocation'">
-              <div class="w-40 shrink-0">
-                <SharedCopyButton :value="(row.data as IPAllocation).ip_address"><code class="font-mono text-xs text-highlighted">{{ (row.data as IPAllocation).ip_address }}</code></SharedCopyButton>
+              <div class="w-40 shrink-0" :class="{ 'sm:w-72': isIpv6 }">
+                <SharedCopyButton :value="(row.data as IPAllocation).ip_address"><code class="font-mono text-xs text-highlighted" :class="{ 'break-all': isIpv6 }">{{ (row.data as IPAllocation).ip_address }}</code></SharedCopyButton>
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
@@ -170,21 +171,24 @@
           <UFormField :label="$t('networks.fields.name')" name="name" required>
             <UInput v-model="editForm.name" required class="w-full" />
           </UFormField>
-          <UFormField :label="$t('networks.fields.subnet')" name="subnet" required>
-            <UInput v-model="editForm.subnet" required class="w-full" />
-          </UFormField>
-          <UFormField :label="$t('networks.fields.gateway')" name="gateway">
-            <UInput v-model="editForm.gateway" class="w-full" />
-          </UFormField>
-          <UFormField :label="$t('networks.fields.dnsServers')" name="dns_servers">
-            <UInput v-model="editDnsInput" placeholder="8.8.8.8, 8.8.4.4" class="w-full" />
-          </UFormField>
-          <UFormField :label="$t('networks.fields.vlan')" name="vlan_id">
-            <USelect v-model="editForm.vlan_id" :items="vlanOptions" class="w-full" />
-          </UFormField>
-          <UFormField :label="$t('networks.fields.excludeFromUtilization')" name="exclude_from_utilization">
-            <USwitch v-model="editForm.exclude_from_utilization" />
-          </UFormField>
+          <p v-if="isIpv6" class="text-sm text-muted">{{ $t('networks.ipv6.editHint') }}</p>
+          <template v-else>
+            <UFormField :label="$t('networks.fields.subnet')" name="subnet" required>
+              <UInput v-model="editForm.subnet" required class="w-full" />
+            </UFormField>
+            <UFormField :label="$t('networks.fields.gateway')" name="gateway">
+              <UInput v-model="editForm.gateway" class="w-full" />
+            </UFormField>
+            <UFormField :label="$t('networks.fields.dnsServers')" name="dns_servers">
+              <UInput v-model="editDnsInput" placeholder="8.8.8.8, 8.8.4.4" class="w-full" />
+            </UFormField>
+            <UFormField :label="$t('networks.fields.vlan')" name="vlan_id">
+              <USelect v-model="editForm.vlan_id" :items="vlanOptions" class="w-full" />
+            </UFormField>
+            <UFormField :label="$t('networks.fields.excludeFromUtilization')" name="exclude_from_utilization">
+              <USwitch v-model="editForm.exclude_from_utilization" />
+            </UFormField>
+          </template>
           <UFormField :label="$t('common.description')" name="description">
             <UTextarea v-model="editForm.description" :rows="3" class="w-full" />
           </UFormField>
@@ -275,6 +279,7 @@
       :error="addPanelError"
       :saving="addPanelMode === 'ip' ? creatingAlloc : creatingRange"
       :is-special-net="isSpecialNet"
+      :is-ipv6="isIpv6"
       :device-type-options="deviceTypeOptions"
       :device-types-ready="!!settings"
       :alloc-status-options="allocStatusOptions"
@@ -315,7 +320,7 @@ import type { IPAllocation, AllocationStatus, DeviceType } from '~~/types/ipAllo
 import type { IPRange, RangeType } from '~~/types/ipRange'
 import { deviceTypeLabel, deviceTypeOptions as buildDeviceTypeOptions } from '~~/app/utils/deviceTypes'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const toast = useToast()
 const { authResolved, canEditInfrastructure, handleInfrastructureForbidden } = useAuth()
 const route = useRoute()
@@ -499,6 +504,8 @@ const rangeTypeOptions = computed(() => [
 ])
 
 
+// Ranges, utilization, the address map and suggested addresses exist for IPv4 only.
+const isIpv6 = computed(() => network.value?.address_family === 6)
 const subnetInfo = computed(() => parseSubnetInfo(network.value?.subnet ?? ''))
 
 const isPointToPoint = computed(() => subnetInfo.value.prefix === 31)
@@ -543,9 +550,10 @@ const unifiedList = computed<UnifiedRow[]>(() => {
     rows.push({ key: 'bc', kind: 'fixed', sortIp: ipToLong(info.broadcast), ip: info.broadcast, label: bcLabel })
   }
 
-  // Allocation rows
-  for (const a of allocations.value) {
-    rows.push({ key: `alloc-${a.id}`, kind: 'allocation', sortIp: ipToLong(a.ip_address), data: a })
+  // Allocation rows; an IPv6 subnet has no other rows, so sorting them here is enough
+  const sorted = isIpv6.value ? [...allocations.value].sort((a, b) => compareAddresses(a.ip_address, b.ip_address)) : allocations.value
+  for (const a of sorted) {
+    rows.push({ key: `alloc-${a.id}`, kind: 'allocation', sortIp: isIpv6.value ? 0 : ipToLong(a.ip_address), data: a })
   }
 
   // Range rows
@@ -663,6 +671,7 @@ function validate(state: typeof editForm.value) {
   if (!state.name?.trim()) {
     errors.push({ name: 'name', message: t('networks.validation.nameRequired') })
   }
+  if (isIpv6.value) return errors
   if (!state.subnet?.trim()) {
     errors.push({ name: 'subnet', message: t('networks.validation.subnetRequired') })
   } else if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\/\d{1,2}$/.test(state.subnet.trim())) {
@@ -683,12 +692,15 @@ async function onSave() {
     const dnsServers = editDnsInput.value ? editDnsInput.value.split(',').map((s: string) => s.trim()).filter(Boolean) : []
     const updated = await updateNetwork(networkId, {
       name: editForm.value.name.trim(),
-      subnet: editForm.value.subnet.trim(),
-      gateway: editForm.value.gateway.trim() || undefined,
-      dns_servers: dnsServers,
-      vlan_id: editForm.value.vlan_id === '_none' ? null : editForm.value.vlan_id,
       description: editForm.value.description.trim() || undefined,
-      exclude_from_utilization: editForm.value.exclude_from_utilization
+      // The server refuses these fields on an IPv6 network, even unchanged.
+      ...(isIpv6.value ? {} : {
+        subnet: editForm.value.subnet.trim(),
+        gateway: editForm.value.gateway.trim() || undefined,
+        dns_servers: dnsServers,
+        vlan_id: editForm.value.vlan_id === '_none' ? null : editForm.value.vlan_id,
+        exclude_from_utilization: editForm.value.exclude_from_utilization
+      })
     }, siteId.value)
     if (generation !== permissionGeneration || !canEditInfrastructure.value || network.value?.id !== targetId || !editing.value) return
     toast.add({ title: t('networks.messages.updated'), color: 'success' })
@@ -706,8 +718,9 @@ async function onSave() {
       return
     }
     if (access === 'already-handled' || generation !== permissionGeneration || !canEditInfrastructure.value || !editing.value || network.value?.id !== targetId) return
-    const error = err as { data?: { message?: string } }
-    toast.add({ title: error?.data?.message || t('errors.serverError'), color: 'error' })
+    const error = err as { data?: { message?: string, code?: string, data?: { code?: string } } }
+    const ipv6Key = `networks.ipv6.errors.${(error.data?.data ?? error.data)?.code}`
+    toast.add({ title: (te(ipv6Key) ? t(ipv6Key) : error?.data?.message) || t('errors.serverError'), color: 'error' })
   }
   finally { saving.value = false }
 }
@@ -753,7 +766,9 @@ async function onCreateAllocation() {
   }
   try {
     if (target) {
-      await updateAllocation(target.id, body)
+      // The server refuses the address of an IPv6 entry, even unchanged.
+      const { ip_address: _address, ...details } = body
+      await updateAllocation(target.id, isIpv6.value ? details : body)
       if (generation !== permissionGeneration || !canEditInfrastructure.value || !showAddPanel.value || editAllocTarget.value?.id !== target.id) return
       toast.add({ title: t('networks.allocations.messages.updated'), color: 'success' })
     } else {
@@ -772,8 +787,9 @@ async function onCreateAllocation() {
       return
     }
     if (access === 'already-handled' || generation !== permissionGeneration || !canEditInfrastructure.value || !showAddPanel.value || addPanelMode.value !== 'ip' || (target ? editAllocTarget.value?.id !== target.id : !!editAllocTarget.value)) return
-    const error = err as { data?: { message?: string } }
-    addPanelError.value = error?.data?.message || t('errors.serverError')
+    const error = err as { data?: { message?: string, code?: string, data?: { code?: string } } }
+    const ipv6Key = `networks.ipv6.errors.${(error.data?.data ?? error.data)?.code}`
+    addPanelError.value = (te(ipv6Key) ? t(ipv6Key) : error?.data?.message) || t('errors.serverError')
   }
   finally { creatingAlloc.value = false }
 }
@@ -832,6 +848,10 @@ async function confirmDeleteAlloc() {
     showDeleteAllocDialog.value = false
     deleteAllocTarget.value = null
     allocDeleteRefs.value = []
+    if (editAllocTarget.value?.id === target.id) {
+      showAddPanel.value = false
+      editAllocTarget.value = null
+    }
     await fetchAllocations()
   }
   catch (err: unknown) {

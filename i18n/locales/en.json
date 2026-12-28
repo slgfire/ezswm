@@ -520,7 +520,7 @@
     "title": "Subnets",
     "description": "Manage subnets and review their address use.",
     "create": "Create Subnet",
-    "createDescription": "Add an IPv4 subnet, then link it to a VLAN and enter any gateway or DNS details.",
+    "createDescription": "Add an IPv4 or IPv6 subnet, then link it to a VLAN and enter any gateway or DNS details.",
     "detailDescription": "Review IP addresses, ranges, and address use for this subnet.",
     "edit": "Edit Subnet",
     "delete": "Delete Subnet",
@@ -537,6 +537,23 @@
       "noVlan": "No VLAN",
       "utilization": "Utilization",
       "excludeFromUtilization": "Exclude from dashboard utilization"
+    },
+    "ipv6": {
+      "detailDescription": "Review the documented addresses of this IPv6 subnet.",
+      "createHint": "IPv6 subnet: gateway and DNS servers are not recorded.",
+      "editHint": "Prefix and VLAN of an IPv6 subnet cannot be changed.",
+      "chooseNetwork": "Choose the IPv6 subnet for this address.",
+      "addressEditHint": "Address and subnet of an IPv6 entry cannot be changed.",
+      "prefixFormat": "Must be a valid IPv6 prefix (e.g. 2001:db8:10::/64)",
+      "errors": {
+        "IPV6_INVALID_PREFIX": "Not a valid IPv6 prefix. Example: 2001:db8:10::/64",
+        "IPV6_INVALID_ADDRESS": "Not a valid IPv6 address. Example: 2001:db8:10::10",
+        "ADDRESS_OUTSIDE_NETWORK": "The address is outside this subnet.",
+        "ADDRESS_FAMILY_MISMATCH": "IPv4 addresses belong in IPv4 subnets, IPv6 addresses in IPv6 subnets.",
+        "NETWORK_SUBNET_CONFLICT": "This IPv6 prefix already exists in this site and VLAN.",
+        "IP_ALLOCATION_CONFLICT": "This address is already recorded in this subnet.",
+        "IPV6_NOT_SUPPORTED": "This is not available for IPv6 subnets."
+      }
     },
     "messages": {
       "created": "Subnet created successfully",

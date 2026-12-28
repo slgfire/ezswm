@@ -1,8 +1,8 @@
 <template>
-  <USlideover :open="open" @update:open="handleOpenChange">
+  <USlideover :open="open" :ui="isIpv6 && editTarget ? { header: 'pe-14 sm:pe-14' } : undefined" @update:open="handleOpenChange">
     <template #title>
-      <div v-if="editTarget" class="flex items-center gap-2">
-        <code class="font-mono text-sm">{{ editTarget.ip_address }}</code>
+      <div v-if="editTarget" class="flex items-center gap-2" :class="{ 'flex-wrap': isIpv6 }">
+        <code class="font-mono text-sm" :class="{ 'break-all': isIpv6 }">{{ editTarget.ip_address }}</code>
         <span v-if="editTarget.hostname" class="text-sm text-muted">{{ editTarget.hostname }}</span>
       </div>
       <span v-else>{{ $t('ipAddresses.add') }}</span>
@@ -68,8 +68,8 @@
       </dl>
 
       <form v-else class="space-y-4" @submit.prevent="onSubmit">
-        <UFormField :label="$t('ipAddresses.fields.ipAddress')" required>
-          <UInput v-model="form.ip_address" placeholder="10.0.1.10" required :color="error ? 'error' : undefined" class="w-full" />
+        <UFormField :label="$t('ipAddresses.fields.ipAddress')" :help="isIpv6 && editTarget ? $t('networks.ipv6.addressEditHint') : undefined" required>
+          <UInput v-model="form.ip_address" :placeholder="isIpv6 ? '2001:db8:10::10' : '10.0.1.10'" :disabled="isIpv6 && !!editTarget" required :color="error ? 'error' : undefined" class="w-full" />
         </UFormField>
 
         <!-- Network: editable + auto-preselected (add); read-only (edit) -->
@@ -81,6 +81,7 @@
           <template v-else>
             <USelect v-model="manualNetworkId" :items="networkOptions" :placeholder="$t('ipAddresses.fields.network')" class="w-full" />
             <p v-if="showNoMatchHint" class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ $t('ipAddresses.noNetworkMatch') }}</p>
+            <p v-else-if="!isIpv6 && form.ip_address.includes(':')" class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ $t('networks.ipv6.chooseNetwork') }}</p>
           </template>
         </UFormField>
 
@@ -183,10 +184,11 @@ const networkOptions = computed(() =>
 // Auto-derive the network from the typed IP (add mode only); the user can override.
 const derivedNetwork = computed(() => {
   if (props.editTarget) return null
-  return findNetworkForIP(form.value.ip_address.trim(), props.networks)
+  return findNetworkForIP(form.value.ip_address.trim(), props.networks.filter(n => n.address_family !== 6))
 })
 watch(derivedNetwork, (net) => {
-  if (net) manualNetworkId.value = net.id
+  // An IPv6 network is only ever chosen explicitly, so a typed address never replaces it.
+  if (net && !isIpv6.value) manualNetworkId.value = net.id
 })
 
 const effectiveNetworkId = computed(() =>
@@ -196,6 +198,10 @@ const effectiveNetworkId = computed(() =>
 const selectedNetwork = computed(() =>
   props.networks.find(n => n.id === effectiveNetworkId.value) ?? null
 )
+// An entry names its own subnet, so editing does not depend on the loaded list.
+const isIpv6 = computed(() => props.editTarget
+  ? isIpv6PrefixText(props.editTarget.network_subnet)
+  : selectedNetwork.value?.address_family === 6)
 const selectedVlan = computed(() => {
   const vlanId = selectedNetwork.value?.vlan_id
   return vlanId ? props.vlans.find(v => v.id === vlanId) ?? null : null
@@ -259,7 +265,8 @@ function onDelete() {
 function onSubmit() {
   if (props.readonly || !effectiveNetworkId.value) return
   const body: Partial<IPAllocation> = {
-    ip_address: form.value.ip_address.trim(),
+    // The server refuses the address of an IPv6 entry, even unchanged.
+    ...(isIpv6.value && props.editTarget ? {} : { ip_address: form.value.ip_address.trim() }),
     hostname: form.value.hostname.trim() || undefined,
     mac_address: form.value.mac_address.trim() || undefined,
     device_type: (form.value.device_type || undefined) as DeviceType | undefined,

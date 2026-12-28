@@ -198,6 +198,7 @@ model Network {
   name        String
   vlan_id     String? // FK to Vlan.id (the entity id, not the 802.1Q tag)
   subnet      String
+  address_family Int @default(4) // 4 or 6 (DB CHECK); set by the server, never inferred
   gateway     String?
   dns_servers String  @default("[]") // JSON array of strings
   description String?

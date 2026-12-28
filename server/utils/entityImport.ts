@@ -7,6 +7,8 @@ import { networkRepository } from '../repositories/networkRepository'
 import { ipAllocationRepository } from '../repositories/ipAllocationRepository'
 import { ipRangeRepository } from '../repositories/ipRangeRepository'
 import { layoutTemplateRepository } from '../repositories/layoutTemplateRepository'
+import { isValidCIDR } from './ipv4'
+import { ipv6Error, looksLikeIpv6 } from './ipv6'
 import { slugify, resolveSlugCollision } from './slugify'
 import { isSafeManagementUrl } from '../validators/switchSchemas'
 
@@ -74,6 +76,24 @@ function validateRow(type: EntityType, entry: Record<string, unknown>, index: nu
   }
 
   return null
+}
+
+/** Entity import stays IPv4 only: one IPv6 row refuses the whole batch before anything is written. */
+async function rejectIpv6Rows(rows: Record<string, unknown>[], textField?: 'subnet' | 'ip_address'): Promise<void> {
+  const ids = [...new Set(rows.flatMap(row => row?.network_id ? [String(row.network_id)] : []))]
+  const ipv6Networks = new Set<string>()
+  // Chunked: SQLite limits the number of bound values per query.
+  for (let i = 0; i < ids.length; i += 500) {
+    const found = await prisma.network.findMany({ where: { id: { in: ids.slice(i, i + 500) }, address_family: 6 }, select: { id: true } })
+    for (const { id } of found) ipv6Networks.add(id)
+  }
+  // CSV rows carry the family as text.
+  const index = rows.findIndex(row => !!row && (
+    Number(row.address_family) === 6
+    || (textField !== undefined && looksLikeIpv6(String(row[textField])))
+    || ipv6Networks.has(String(row.network_id))
+  ))
+  if (index >= 0) throw ipv6Error('IPV6_NOT_SUPPORTED', `Row ${index + 1}: IPv6 cannot be imported per entity. Use a full backup instead.`)
 }
 
 function coerceDnsServers(value: unknown): string[] {
@@ -172,6 +192,7 @@ async function importVlans(rows: Record<string, unknown>[]): Promise<ImportResul
 }
 
 async function importNetworks(rows: Record<string, unknown>[]): Promise<ImportResult> {
+  await rejectIpv6Rows(rows, 'subnet')
   const result: ImportResult = { imported: 0, skipped: 0, errors: [] }
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]!
@@ -192,6 +213,8 @@ async function importNetworks(rows: Record<string, unknown>[]): Promise<ImportRe
       }
       vlanRef = found.id
     }
+    // Other text with a colon must not reach the IPv6 parser.
+    if (!isValidCIDR(String(row.subnet))) { result.errors.push({ row: i + 1, message: 'Invalid CIDR notation' }); continue }
     try {
       await networkRepository.create({
         site_id: site.id,
@@ -211,6 +234,7 @@ async function importNetworks(rows: Record<string, unknown>[]): Promise<ImportRe
 }
 
 async function importAllocations(rows: Record<string, unknown>[]): Promise<ImportResult> {
+  await rejectIpv6Rows(rows, 'ip_address')
   const result: ImportResult = { imported: 0, skipped: 0, errors: [] }
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]!
@@ -237,6 +261,7 @@ async function importAllocations(rows: Record<string, unknown>[]): Promise<Impor
 }
 
 async function importRanges(rows: Record<string, unknown>[]): Promise<ImportResult> {
+  await rejectIpv6Rows(rows)
   const result: ImportResult = { imported: 0, skipped: 0, errors: [] }
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]!

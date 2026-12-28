@@ -17,6 +17,7 @@ import { assertDeviceTypeAssignable } from './customDeviceTypeRepository'
 import {
   canonicalizeCIDR, doRangesOverlap, ipToLong, isIPInSubnet, isUsableHostIP, isValidCIDR, isValidIPv4, isValidMacAddress
 } from '../utils/ipv4'
+import { ipv6Error, looksLikeIpv6 } from '../utils/ipv6'
 
 /**
  * API-token safe undo contract (plan A7). Only create (→ A5 guarded delete) and
@@ -153,6 +154,45 @@ export function describeUndo(action: string, entityType: string, hasSnapshot = t
   return { undoable: true, inverse }
 }
 
+/**
+ * Undo is IPv4 only: refuses when the entity, its snapshot or anything the reverse action would
+ * remove or untag is IPv6. Snapshots without `address_family` are judged by the referenced rows.
+ */
+export async function assertUndoIpv4Only(
+  entry: Pick<ActivityEntry, 'action' | 'entity_type' | 'entity_id'> & { previous_state?: Record<string, unknown> },
+  db: Prisma.TransactionClient = prisma
+): Promise<void> {
+  const { entity_type: type, entity_id: id } = entry
+  const prev = entry.action === 'create' ? {} : entry.previous_state ?? {}
+  const text = (key: string) => typeof prev[key] === 'string' ? prev[key] : ''
+  const refuse = () => { throw ipv6Error('IPV6_NOT_SUPPORTED', 'Undo is not supported for IPv6 networks and addresses') }
+
+  const networkIds: string[] = []
+  switch (type) {
+    case 'network':
+      if (prev.address_family === 6 || looksLikeIpv6(text('subnet'))) refuse()
+      networkIds.push(id)
+      break
+    case 'ip_allocation':
+    case 'ip_range': {
+      if ([text('ip_address'), text('start_ip'), text('end_ip')].some(looksLikeIpv6)) refuse()
+      const row = type === 'ip_range'
+        ? await db.ipRange.findUnique({ where: { id }, select: { network_id: true } })
+        : await db.ipAllocation.findUnique({ where: { id }, select: { network_id: true } })
+      networkIds.push(text('network_id'), row?.network_id ?? '')
+      break
+    }
+    case 'site':
+    case 'vlan':
+      if (entry.action !== 'create') return
+      break
+    default:
+      return
+  }
+  const where = type === 'site' ? { site_id: id } : type === 'vlan' ? { vlan_id: id } : { id: { in: networkIds } }
+  if (await db.network.findFirst({ where: { ...where, address_family: 6 }, select: { id: true } })) refuse()
+}
+
 type TargetRow = unknown
 
 async function readTarget(db: Prisma.TransactionClient, entityType: string, id: string): Promise<TargetRow> {
@@ -237,6 +277,7 @@ export const activityUndoRepository = {
     if (!entry) return null
     const preview = previewOf(entry)
     if (!preview.undoable) return preview
+    await assertUndoIpv4Only(entry)
 
     if (entry.action === 'create') {
       const impact = await currentImpact(entry.entity_type, entry.entity_id)
@@ -261,6 +302,7 @@ export const activityUndoRepository = {
     if (!entry) return { kind: 'not_found' }
     const preview = previewOf(entry)
     if (!preview.undoable) return { kind: 'unsupported', reason: preview.reason ?? 'Not undoable' }
+    await assertUndoIpv4Only(entry)
 
     // create → delete: reuse the A5 guarded delete, which re-reads and
     // re-fingerprints inside its own transaction.
@@ -286,6 +328,7 @@ export const activityUndoRepository = {
       const previous = parseJson(row.previous_state)
       const snapshot = parseSnapshot(entry.entity_type, previous)
       if (!snapshot.ok) return { kind: 'unsupported' as const, reason: snapshot.reason }
+      await assertUndoIpv4Only({ ...entry, previous_state: previous }, tx)
       const target = await readTarget(tx, entry.entity_type, entry.entity_id)
       const token = stateToken({ ...entry, previous_state: previous }, target)
       if (token !== expectedUndoToken) {
