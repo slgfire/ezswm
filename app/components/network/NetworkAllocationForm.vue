@@ -1,12 +1,12 @@
 <template>
-  <USlideover v-model:open="openModel">
+  <USlideover v-model:open="openModel" :ui="isIpv6 && editTarget ? { header: 'pe-14 sm:pe-14' } : undefined">
     <template #title>
-      <div v-if="readonly && editTarget" class="flex items-center gap-2">
+      <div v-if="readonly && editTarget" class="flex items-center gap-2" :class="{ 'flex-wrap': isIpv6 }">
         <span>{{ $t('networks.allocations.title') }}</span>
-        <code class="font-mono text-sm">{{ editTarget.ip_address }}</code>
+        <code class="font-mono text-sm" :class="{ 'break-all': isIpv6 }">{{ editTarget.ip_address }}</code>
       </div>
-      <div v-else-if="editTarget" class="flex items-center gap-2">
-        <code class="font-mono text-sm">{{ editTarget.ip_address }}</code>
+      <div v-else-if="editTarget" class="flex items-center gap-2" :class="{ 'flex-wrap': isIpv6 }">
+        <code class="font-mono text-sm" :class="{ 'break-all': isIpv6 }">{{ editTarget.ip_address }}</code>
         <span v-if="editTarget.hostname" class="text-sm text-muted">{{ editTarget.hostname }}</span>
       </div>
       <span v-else>{{ $t('common.add') }}</span>

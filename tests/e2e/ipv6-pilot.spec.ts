@@ -107,6 +107,59 @@ test.describe('IPv6 networks', () => {
     await expect(main).toContainText('pilot-host-2')
   })
 
+  test('deleting an address from its panel closes the panel as well', async ({ page, request }) => {
+    const { data } = await (await request.get(`/api/networks?site_id=${site.id}`)).json() as { data: Array<{ id: string, slug: string, subnet: string }> }
+    const network = data.find(n => n.subnet === PREFIX)!
+    await created(request, `/api/networks/${network.id}/allocations`, { ip_address: '2001:db8:10::dead', hostname: 'pilot-gone' })
+    await page.goto(`${route}/${network.slug}`)
+    await page.waitForLoadState('networkidle')
+    await page.locator('main').getByText('pilot-gone', { exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click()
+    await expect(page.locator('main').getByText('pilot-gone', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('a long prefix stays inside its card on a phone', async ({ page, request }) => {
+    const long = '2001:db8:abcd:1234:5678:9abc:def0:0/112'
+    const network = await created(request, '/api/networks', { site_id: site.id, name: 'Long prefix', subnet: long })
+    try {
+      await page.setViewportSize({ width: 390, height: 844 })
+      for (const path of [route, `${route}/${network.slug || network.id}`]) {
+        await page.goto(path)
+        await page.waitForLoadState('networkidle')
+        const prefix = page.locator('main').getByText(long, { exact: true })
+        const [text, card] = await prefix.evaluate(el => [el, el.closest('.list-container')!].map(e => e.getBoundingClientRect().right))
+        expect(text, `right edge on ${path}`).toBeLessThanOrEqual(card!)
+      }
+    } finally {
+      expect((await request.delete(`/api/networks/${network.id}`)).status()).toBe(204)
+    }
+  })
+
+  test('a long address leaves delete and close usable in the phone panel', async ({ page, request }) => {
+    const network = await created(request, '/api/networks', { site_id: site.id, name: 'Long address', subnet: '2001:db8:abcd:1234:5678:9abc:def0:0/112' })
+    try {
+      await created(request, `/api/networks/${network.id}/allocations`, { ip_address: '2001:db8:abcd:1234:5678:9abc:def0:ffee', hostname: 'pilot-long-host.example.org' })
+      await page.setViewportSize({ width: 390, height: 844 })
+      for (const path of [`${route}/${network.slug || network.id}`, route.replace(/subnets$/, 'ip-addresses')]) {
+        await page.goto(path)
+        await page.waitForLoadState('networkidle')
+        await page.locator('main').getByText('pilot-long-host.example.org', { exact: true }).click()
+        const panel = page.getByRole('dialog')
+        const remove = panel.getByRole('button', { name: 'Delete', exact: true })
+        const close = panel.getByRole('button', { name: 'Close', exact: true })
+        // Horizontal gaps do not depend on the opening animation.
+        await expect.poll(async () => {
+          const [title, bin, cross] = await Promise.all([panel.getByRole('heading').boundingBox(), remove.boundingBox(), close.boundingBox()])
+          return title!.x + title!.width <= bin!.x && bin!.x + bin!.width <= cross!.x
+        }, { message: `title, delete and close side by side on ${path}` }).toBe(true)
+      }
+    } finally {
+      expect((await request.delete(`/api/networks/${network.id}`)).status()).toBe(204)
+    }
+  })
+
   test('admin adds an address on the site-wide page without losing the chosen network', async ({ page, request }) => {
     await created(request, '/api/networks', { site_id: site.id, name: 'Lab v4', subnet: '192.0.2.0/24' })
     await page.goto(route.replace('/subnets', '/ip-addresses'))

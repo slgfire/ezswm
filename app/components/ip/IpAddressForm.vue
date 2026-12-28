@@ -1,8 +1,8 @@
 <template>
-  <USlideover :open="open" @update:open="handleOpenChange">
+  <USlideover :open="open" :ui="isIpv6 && editTarget ? { header: 'pe-14 sm:pe-14' } : undefined" @update:open="handleOpenChange">
     <template #title>
-      <div v-if="editTarget" class="flex items-center gap-2">
-        <code class="font-mono text-sm">{{ editTarget.ip_address }}</code>
+      <div v-if="editTarget" class="flex items-center gap-2" :class="{ 'flex-wrap': isIpv6 }">
+        <code class="font-mono text-sm" :class="{ 'break-all': isIpv6 }">{{ editTarget.ip_address }}</code>
         <span v-if="editTarget.hostname" class="text-sm text-muted">{{ editTarget.hostname }}</span>
       </div>
       <span v-else>{{ $t('ipAddresses.add') }}</span>

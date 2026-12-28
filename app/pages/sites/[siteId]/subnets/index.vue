@@ -83,7 +83,7 @@
             <div class="min-w-0 flex-1 py-3 pl-4">
               <div class="flex items-center gap-2">
                 <span class="text-base font-semibold text-highlighted">{{ net.name }}</span>
-                <code class="rounded bg-primary-50 px-2 py-0.5 text-sm font-medium text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">{{ net.subnet }}</code>
+                <code class="rounded bg-primary-50 px-2 py-0.5 text-sm font-medium text-primary-600 dark:bg-primary-500/10 dark:text-primary-400" :class="{ 'min-w-0 break-all': net.address_family === 6 }">{{ net.subnet }}</code>
               </div>
               <div class="mt-0.5 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
                 <span v-if="net.gateway" class="flex items-center gap-1 font-mono">

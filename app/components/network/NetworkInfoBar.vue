@@ -4,10 +4,10 @@
       class="flex w-full flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 text-left cursor-pointer transition-colors hover:bg-elevated/50 rounded-t-lg"
       @click="emit('update:showDetails', !props.showDetails)"
     >
-      <div>
+      <div :class="{ 'min-w-0': isIpv6 }">
         <div class="text-[10px] uppercase tracking-wider text-muted">{{ $t('networks.infoBar.subnet') }}</div>
         <div class="flex items-center gap-2">
-          <SharedCopyButton :value="network.subnet"><span class="font-mono text-sm font-bold text-highlighted">{{ network.subnet }}</span></SharedCopyButton>
+          <SharedCopyButton :value="network.subnet" :class="{ 'min-w-0 text-left': isIpv6 }"><span class="font-mono text-sm font-bold text-highlighted" :class="{ 'break-all': isIpv6 }">{{ network.subnet }}</span></SharedCopyButton>
           <UBadge v-if="isPointToPoint" variant="subtle" color="info" size="xs">{{ $t('networks.infoBar.pointToPoint') }}</UBadge>
           <UBadge v-else-if="isHostRoute" variant="subtle" color="warning" size="xs">{{ $t('networks.infoBar.hostRoute') }}</UBadge>
         </div>

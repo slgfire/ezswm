@@ -269,6 +269,18 @@ Scope: the fixes of round 1, all remaining callers of IPv4 calculations, transla
 
 Conflicts only in the changelogs and the version. On the merged state: `pnpm lint`, `pnpm typecheck` exit 0; full `vitest run` 1810 passed, 1 skipped; full e2e (build copy as in T075, run as four shards with their own servers and data) 373 passed, including the new `form-save.spec.ts`.
 
+## Walkthrough of the published pull request image
+
+Image `ghcr.io/slgfire/ezswm:pr-388` (digest `sha256:f561b3fa…`, built from `9dc3c78`): first setup, all 31 page addresses in desktop dark, desktop light and phone size, IPv6 create, reject, edit and delete, viewer role, language switch, search, exports, full backup and restore, prints, public switch page, container restart. No horizontal page overflow, no missing translation keys, data identical after restore and restart.
+
+| Finding | Disposition |
+|---|---|
+| On a phone, a prefix of full length ran out of the subnet list card and the subnet info bar | fixed; browser test failed first |
+| On a phone, an address of full length covered the close button of the edit panel and pushed the delete button out of view | fixed in both address forms; browser test failed first |
+| Deleting an address from its edit panel on the subnet page left the panel of the deleted address open (also in 0.49.1) | fixed; browser test failed first |
+
+After the fixes: `pnpm lint` and `pnpm typecheck` exit 0; full `vitest run` 1811 passed; full e2e (four shards) 376 passed.
+
 ## Not run
 
 | Check | Why |

@@ -848,6 +848,10 @@ async function confirmDeleteAlloc() {
     showDeleteAllocDialog.value = false
     deleteAllocTarget.value = null
     allocDeleteRefs.value = []
+    if (editAllocTarget.value?.id === target.id) {
+      showAddPanel.value = false
+      editAllocTarget.value = null
+    }
     await fetchAllocations()
   }
   catch (err: unknown) {

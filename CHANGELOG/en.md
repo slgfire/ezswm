@@ -18,6 +18,9 @@
 - IPv6 subnets: create, list, open, rename and delete them, alone or next to an IPv4 subnet in the same VLAN, and enter individual IPv6 addresses by hand. Rejected input names its reason. Not included: gateway and DNS servers, ranges, free addresses, utilization, address map and undo for IPv6. Existing IPv4 data is unchanged.
 - A full backup includes IPv6 and then uses the format `sqlite-v2`, which older versions cannot restore; without IPv6 it stays `sqlite-v1`. Exports per entity stay IPv4 only and name the number of omitted records in the header `X-Export-Omitted-IPv6`. To go back to an older version, restore a copy made before the upgrade.
 
+### Fixed
+- Subnet detail: deleting an address from its edit panel now closes the panel as well.
+
 ## [0.49.1] — 2026-12-27
 
 ### Fixed
